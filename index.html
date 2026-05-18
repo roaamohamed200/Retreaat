@@ -1,0 +1,1406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>ReTreat — Medicine Sharing Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --ink:#0d1b2a;--ink2:#1b2e42;--ink3:#4a6278;--ink4:#8fa3b1;
+  --paper:#f6f4ef;--paper2:#ece9e1;--paper3:#e0dbd0;
+  --white:#ffffff;
+  --gold:#9a7340;--gold2:#c49a55;--gold3:#f2e8d5;
+  --teal:#1a6b5a;--teal2:#e5f5ef;
+  --red:#8b2020;--red2:#fdf0f0;
+  --blue:#1a3a5c;--blue2:#e5eef8;
+  --sdg-green:#3f7e44;--sdg-light:#e8f4ea;
+  --border:rgba(0,0,0,.09);--border2:rgba(0,0,0,.05);
+  --shadow:0 1px 4px rgba(0,0,0,.07);
+  --shadow2:0 6px 24px rgba(0,0,0,.13);
+  --r:4px;--r2:8px;--r3:14px;
+  --serif:'Playfair Display',Georgia,serif;
+  --sans:'DM Sans',-apple-system,sans-serif;
+  --mob-nav:60px;
+}
+html{font-size:14px;scroll-behavior:smooth}
+body{font-family:var(--sans);background:var(--paper);color:var(--ink);min-height:100vh;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+
+/* ─── SDG SPLASH ─── */
+#sdg-splash{position:fixed;inset:0;z-index:10000;background:var(--sdg-green);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .9s ease}
+.sdg-wheel{width:110px;height:110px;border-radius:50%;background:conic-gradient(#e5243b 0% 7.7%,#dda63a 7.7% 15.4%,#4c9f38 15.4% 23.1%,#c5192d 23.1% 30.8%,#ff3a21 30.8% 38.5%,#26bde2 38.5% 46.2%,#fcc30b 46.2% 53.8%,#a21942 53.8% 61.5%,#fd6925 61.5% 69.2%,#dd1367 69.2% 76.9%,#fd9d24 76.9% 84.6%,#bf8b2e 84.6% 92.3%,#3f7e44 92.3% 100%);display:flex;align-items:center;justify-content:center;margin-bottom:24px;box-shadow:0 4px 24px rgba(0,0,0,.3);animation:spinIn .8s ease forwards}
+@keyframes spinIn{from{transform:scale(.4) rotate(-180deg);opacity:0}to{transform:scale(1) rotate(0);opacity:1}}
+.sdg-inner{width:80px;height:80px;border-radius:50%;background:var(--sdg-green);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center}
+.sdg-inner .sdg-num{font-size:1.6rem;font-weight:700;line-height:1}
+.sdg-inner .sdg-small{font-size:.45rem;text-transform:uppercase;letter-spacing:1px;margin-top:2px;opacity:.85}
+.sdg-title{font-family:var(--serif);font-size:1.4rem;color:#fff;text-align:center;max-width:300px;line-height:1.4;margin-bottom:10px;animation:fadeUp .6s .4s both}
+.sdg-sub{font-size:.78rem;color:rgba(255,255,255,.7);text-align:center;max-width:260px;line-height:1.7;animation:fadeUp .6s .6s both;margin-bottom:28px}
+.sdg-brand{display:flex;align-items:baseline;gap:2px;animation:fadeUp .6s .8s both}
+.sdg-re{font-family:var(--serif);font-size:2rem;color:#fcc30b;font-style:italic}
+.sdg-treat{font-family:var(--serif);font-size:2rem;color:#fff}
+.sdg-tag{font-size:.62rem;color:rgba(255,255,255,.45);letter-spacing:3px;text-transform:uppercase;margin-top:4px;text-align:center;animation:fadeUp .6s 1s both}
+.sdg-progress{width:200px;height:2px;background:rgba(255,255,255,.2);margin-top:28px;border-radius:2px;overflow:hidden;animation:fadeUp .4s 1s both}
+.sdg-bar{height:100%;background:#fcc30b;animation:barFill 2.6s ease forwards}
+@keyframes barFill{from{width:0}to{width:100%}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+
+/* ─── AUTH ─── */
+#auth-screen{display:none;min-height:100vh;background:var(--paper);align-items:center;justify-content:center;padding:16px}
+.auth-wrap{display:grid;grid-template-columns:400px 360px;gap:0;box-shadow:0 8px 48px rgba(0,0,0,.18);border-radius:var(--r3);overflow:hidden;max-width:780px;width:100%}
+.auth-panel{background:var(--ink);padding:44px 36px;display:flex;flex-direction:column;justify-content:space-between}
+.ap-sdg{display:flex;align-items:center;gap:10px;background:rgba(63,126,68,.25);border:1px solid rgba(63,126,68,.4);border-radius:var(--r);padding:10px 14px;margin-bottom:24px}
+.ap-sdg-num{width:36px;height:36px;border-radius:50%;background:var(--sdg-green);display:flex;align-items:center;justify-content:center;color:#fff;font-size:.9rem;font-weight:700;flex-shrink:0}
+.ap-sdg-text{font-size:.72rem;color:rgba(255,255,255,.6);line-height:1.5}
+.ap-sdg-text strong{color:#4cba6e;font-weight:600}
+.ap-logo{margin-bottom:8px}
+.ap-re{font-family:var(--serif);font-size:2rem;color:var(--gold2);font-style:italic}
+.ap-treat{font-family:var(--serif);font-size:2rem;color:var(--white)}
+.ap-tag{font-size:.62rem;color:rgba(255,255,255,.3);letter-spacing:3px;text-transform:uppercase;margin-top:4px}
+.ap-line{width:28px;height:1px;background:var(--gold);margin:20px 0}
+.ap-desc{color:rgba(255,255,255,.5);font-size:.78rem;line-height:1.8;margin-bottom:22px}
+.ap-feat{display:flex;align-items:center;gap:10px;margin-bottom:10px;color:rgba(255,255,255,.45);font-size:.75rem}
+.ap-feat-dot{width:4px;height:4px;border-radius:50%;background:var(--gold2);flex-shrink:0}
+.auth-form-panel{background:var(--white);padding:36px}
+.atabs{display:flex;border-bottom:1px solid var(--border);margin-bottom:24px}
+.atab{flex:1;padding:9px 0;background:none;border:none;font-family:var(--sans);font-size:.78rem;font-weight:600;color:var(--ink4);cursor:pointer;letter-spacing:.5px;text-transform:uppercase;border-bottom:2px solid transparent;margin-bottom:-1px;transition:.2s}
+.atab.active{color:var(--ink);border-bottom-color:var(--gold)}
+.soc-row{display:flex;flex-direction:column;gap:8px;margin-bottom:18px}
+.soc-btn{display:flex;align-items:center;justify-content:center;gap:10px;padding:10px;border:1px solid var(--border);border-radius:var(--r);background:var(--white);cursor:pointer;font-size:.78rem;font-weight:600;color:var(--ink2);transition:.2s;font-family:var(--sans)}
+.soc-btn:hover{border-color:var(--ink2);background:var(--paper)}
+.soc-btn svg{width:16px;height:16px;flex-shrink:0}
+.or-div{text-align:center;font-size:.68rem;color:var(--ink4);margin:14px 0;text-transform:uppercase;letter-spacing:1px;position:relative}
+.or-div::before,.or-div::after{content:'';position:absolute;top:50%;width:44%;height:1px;background:var(--border)}
+.or-div::before{right:0}.or-div::after{left:0}
+.fg{margin-bottom:12px}
+.fg label{display:block;font-size:.65rem;font-weight:700;color:var(--ink3);margin-bottom:5px;text-transform:uppercase;letter-spacing:.8px}
+.fg input{width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:var(--r);font-size:.82rem;font-family:var(--sans);color:var(--ink);background:var(--paper);outline:none;transition:.2s}
+.fg input:focus{border-color:var(--gold);background:var(--white)}
+.btn-main{width:100%;padding:11px;background:var(--ink);color:var(--gold2);border:none;border-radius:var(--r);font-size:.78rem;font-weight:700;cursor:pointer;letter-spacing:1.5px;text-transform:uppercase;font-family:var(--sans);transition:.2s;margin-top:4px}
+.btn-main:hover{background:var(--ink2)}
+
+/* ─── APP SHELL ─── */
+#app{display:none;min-height:100vh;flex-direction:column}
+#app.show{display:flex}
+.topbar{background:var(--ink);height:52px;display:flex;align-items:center;padding:0 16px;position:sticky;top:0;z-index:300;border-bottom:1px solid rgba(255,255,255,.07)}
+.tb-logo{display:flex;align-items:baseline;gap:2px;margin-right:auto;flex-shrink:0}
+.tb-re{font-family:var(--serif);font-size:1.25rem;color:var(--gold2);font-style:italic}
+.tb-treat{font-family:var(--serif);font-size:1.25rem;color:var(--white)}
+.tb-nav{display:flex;gap:2px;margin:0 12px}
+.tnav{padding:7px 13px;background:none;border:none;color:rgba(255,255,255,.4);font-size:.72rem;font-weight:600;cursor:pointer;letter-spacing:.7px;text-transform:uppercase;border-radius:var(--r);transition:.2s;font-family:var(--sans)}
+.tnav:hover{color:rgba(255,255,255,.75)}
+.tnav.active{color:var(--gold2);background:rgba(255,255,255,.06)}
+.tb-right{display:flex;align-items:center;gap:8px}
+.tb-notif{background:none;border:none;cursor:pointer;color:rgba(255,255,255,.4);font-size:.72rem;font-weight:600;letter-spacing:.5px;text-transform:uppercase;position:relative;padding:4px 8px;font-family:var(--sans)}
+.nb{position:absolute;top:0;right:0;background:var(--red);color:#fff;border-radius:50%;width:14px;height:14px;font-size:.52rem;display:flex;align-items:center;justify-content:center;font-weight:700}
+.tb-user{display:flex;align-items:center;gap:7px;cursor:pointer;padding:4px 8px;border-radius:var(--r);transition:.2s}
+.tb-user:hover{background:rgba(255,255,255,.06)}
+.tb-avatar{width:27px;height:27px;border-radius:50%;background:var(--gold);display:flex;align-items:center;justify-content:center;color:var(--ink);font-size:.72rem;font-weight:700;flex-shrink:0;overflow:hidden}
+.tb-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.tb-uname{color:rgba(255,255,255,.55);font-size:.72rem;font-weight:600}
+.app-layout{display:flex;flex:1;min-height:0}
+.sidebar{width:196px;background:var(--white);border-right:1px solid var(--border2);flex-shrink:0;padding:14px 0;overflow-y:auto}
+.sb-sect{margin-bottom:6px}
+.sb-lbl{font-size:.6rem;font-weight:700;color:var(--ink4);text-transform:uppercase;letter-spacing:1.2px;padding:0 14px;margin-bottom:5px;margin-top:14px;display:block}
+.sb-item{display:flex;align-items:center;justify-content:space-between;padding:7px 14px;cursor:pointer;color:var(--ink3);font-size:.76rem;font-weight:600;transition:.15s;background:none;border:none;width:100%;text-align:left;font-family:var(--sans)}
+.sb-item:hover{background:var(--paper2);color:var(--ink)}
+.sb-item.active{background:var(--gold3);color:var(--gold)}
+.sb-item .sb-ico{width:14px;text-align:center;flex-shrink:0;margin-right:7px;font-size:12px}
+.sb-badge{background:var(--paper2);color:var(--ink3);border-radius:20px;padding:1px 6px;font-size:.62rem;font-weight:700}
+.sb-item.active .sb-badge{background:var(--gold);color:var(--white)}
+.sb-divider{height:1px;background:var(--border2);margin:7px 14px}
+.sb-stats{margin:10px 14px 14px;background:var(--paper);border:1px solid var(--border2);border-radius:var(--r2);padding:10px}
+.sb-stat-row{display:flex;justify-content:space-between;align-items:center;padding:3px 0;border-bottom:1px solid var(--border2)}
+.sb-stat-row:last-child{border-bottom:none}
+.ssr-lbl{font-size:.66rem;color:var(--ink4)}
+.ssr-val{font-size:.74rem;font-weight:700;color:var(--ink)}
+.sb-share{margin:10px 14px;background:var(--sdg-light);border:1px solid rgba(63,126,68,.2);border-radius:var(--r2);padding:10px}
+.sb-share-lbl{font-size:.6rem;font-weight:700;color:var(--sdg-green);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px}
+.sb-share-desc{font-size:.7rem;color:var(--ink3);line-height:1.5;margin-bottom:8px}
+.sb-share-btn{width:100%;padding:7px;background:var(--sdg-green);color:#fff;border:none;border-radius:var(--r);font-size:.7rem;font-weight:700;cursor:pointer;font-family:var(--sans);letter-spacing:.5px;transition:.2s}
+.sb-share-btn:hover{filter:brightness(1.1)}
+.main{flex:1;overflow-y:auto;background:var(--paper)}
+.pg{display:none;padding:18px}.pg.active{display:block}
+.pg-hdr{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--border2);gap:10px}
+.pg-hdr-left h2{font-family:var(--serif);font-size:1.35rem;color:var(--ink);font-weight:normal;letter-spacing:.4px}
+.pg-hdr-left p{font-size:.72rem;color:var(--ink4);margin-top:3px}
+.btn-outline{padding:7px 14px;background:none;border:1px solid var(--border);border-radius:var(--r);font-size:.7rem;font-weight:700;color:var(--ink2);cursor:pointer;letter-spacing:.7px;text-transform:uppercase;font-family:var(--sans);transition:.2s}
+.btn-outline:hover{border-color:var(--ink);background:var(--paper2)}
+.btn-solid{padding:7px 14px;background:var(--ink);border:1px solid var(--ink);border-radius:var(--r);font-size:.7rem;font-weight:700;color:var(--gold2);cursor:pointer;letter-spacing:.7px;text-transform:uppercase;font-family:var(--sans);transition:.2s;white-space:nowrap}
+.btn-solid:hover{background:var(--ink2)}
+.btn-green{padding:7px 14px;background:var(--sdg-green);border:none;border-radius:var(--r);font-size:.7rem;font-weight:700;color:#fff;cursor:pointer;letter-spacing:.7px;text-transform:uppercase;font-family:var(--sans);transition:.2s;white-space:nowrap}
+.btn-green:hover{filter:brightness(1.1)}
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px}
+.stat-card{background:var(--white);border:1px solid var(--border2);border-radius:var(--r2);padding:13px 14px}
+.stat-card .sc-num{font-family:var(--serif);font-size:1.7rem;color:var(--ink);line-height:1}
+.stat-card .sc-lbl{font-size:.63rem;font-weight:700;color:var(--ink4);text-transform:uppercase;letter-spacing:.8px;margin-top:3px}
+.stat-card .sc-sub{font-size:.68rem;color:var(--ink4);margin-top:2px}
+.search-row{display:flex;gap:8px;margin-bottom:14px}
+.search-box{flex:1;display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--border);border-radius:var(--r);background:var(--white)}
+.search-box input{flex:1;border:none;outline:none;font-size:.8rem;font-family:var(--sans);color:var(--ink);background:transparent}
+.f-tabs{display:flex;gap:5px;margin-bottom:14px;flex-wrap:wrap}
+.ftab{padding:5px 12px;border:1px solid var(--border);border-radius:20px;background:var(--white);font-size:.7rem;font-weight:700;color:var(--ink3);cursor:pointer;transition:.2s;font-family:var(--sans);letter-spacing:.3px}
+.ftab:hover{border-color:var(--ink3)}
+.ftab.active{background:var(--ink);border-color:var(--ink);color:var(--gold2)}
+.med-table-wrap{background:var(--white);border:1px solid var(--border2);border-radius:var(--r2);overflow:hidden;overflow-x:auto}
+.med-table{width:100%;border-collapse:collapse;min-width:500px}
+.med-table thead tr{background:var(--paper);border-bottom:1px solid var(--border2)}
+.med-table th{padding:9px 13px;font-size:.63rem;font-weight:700;color:var(--ink4);text-transform:uppercase;letter-spacing:1px;text-align:left;white-space:nowrap}
+.med-table td{padding:10px 13px;border-bottom:1px solid var(--border2);font-size:.78rem;color:var(--ink);vertical-align:middle}
+.med-table tbody tr:last-child td{border-bottom:none}
+.med-table tbody tr{cursor:pointer;transition:.12s}
+.med-table tbody tr:hover td{background:var(--paper2)}
+.med-name-cell{display:flex;flex-direction:column;gap:2px}
+.med-nm{font-weight:700;font-size:.8rem;color:var(--ink)}
+.med-cat{font-size:.68rem;color:var(--ink4)}
+.tag{display:inline-block;padding:2px 7px;border-radius:3px;font-size:.62rem;font-weight:700;letter-spacing:.3px;white-space:nowrap}
+.tag-free{background:var(--teal2);color:var(--teal)}
+.tag-paid{background:var(--gold3);color:var(--gold)}
+.tag-pharm{background:var(--blue2);color:var(--blue)}
+.tag-home{background:var(--paper2);color:var(--ink2)}
+.tag-shared{background:#e8f4ea;color:var(--sdg-green)}
+.price-free{color:var(--teal);font-weight:700}
+.price-paid{color:var(--gold);font-weight:700}
+.loc-cell{color:var(--ink4);font-size:.73rem}
+.dist-pill{display:inline-block;background:var(--paper2);color:var(--ink3);padding:2px 6px;border-radius:3px;font-size:.66rem;font-weight:600;margin-left:4px}
+.qty-cell{font-weight:700;color:var(--ink2)}
+.action-btn{padding:4px 10px;background:var(--ink);color:var(--gold2);border:none;border-radius:var(--r);font-size:.65rem;font-weight:700;cursor:pointer;letter-spacing:.4px;text-transform:uppercase;font-family:var(--sans);transition:.2s}
+.action-btn:hover{background:var(--ink2)}
+.empty-row td{text-align:center;padding:36px;color:var(--ink4);font-size:.8rem}
+.disclaimer-banner{background:var(--red2);border:1px solid rgba(139,32,32,.18);border-radius:var(--r);padding:10px 14px;margin-bottom:16px;display:flex;gap:10px;align-items:flex-start}
+.db-icon{font-size:.9rem;flex-shrink:0;margin-top:1px}
+.db-text{font-size:.73rem;color:var(--red);line-height:1.6}
+.db-text strong{font-weight:700}
+
+/* ─── FORM ─── */
+.form-wrap{max-width:600px}
+.form-card{background:var(--white);border:1px solid var(--border2);border-radius:var(--r2);overflow:hidden;margin-bottom:14px}
+.fc-hdr{padding:12px 18px;border-bottom:1px solid var(--border2);display:flex;align-items:center;gap:10px}
+.fc-hdr-dot{display:flex;gap:4px}
+.fd{width:9px;height:9px;border-radius:50%}
+.fd-r{background:#e05c5c}.fd-y{background:#e0b84a}.fd-g{background:#4cba6e}
+.fc-title{font-size:.7rem;font-weight:700;color:var(--ink4);text-transform:uppercase;letter-spacing:1px}
+.fc-body{padding:18px}
+.fr{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fgrp{margin-bottom:12px}
+.fgrp label{display:block;font-size:.66rem;font-weight:700;color:var(--ink3);text-transform:uppercase;letter-spacing:.8px;margin-bottom:5px}
+.fgrp input,.fgrp select,.fgrp textarea{width:100%;padding:8px 11px;border:1px solid var(--border);border-radius:var(--r);font-size:.82rem;font-family:var(--sans);color:var(--ink);background:var(--paper);outline:none;transition:.2s}
+.fgrp input:focus,.fgrp select:focus,.fgrp textarea:focus{border-color:var(--gold);background:var(--white)}
+.radio-row{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.ropt{padding:8px 11px;border:1px solid var(--border);border-radius:var(--r);cursor:pointer;font-size:.73rem;font-weight:700;color:var(--ink3);transition:.2s;text-align:center;font-family:var(--sans)}
+.ropt:hover{border-color:var(--ink3)}
+.ropt.sel{border-color:var(--ink);background:var(--ink);color:var(--gold2)}
+.form-footer{padding:12px 18px;background:var(--paper);border-top:1px solid var(--border2);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.submit-btn{padding:9px 22px;background:var(--ink);color:var(--gold2);border:none;border-radius:var(--r);font-size:.73rem;font-weight:700;cursor:pointer;letter-spacing:1px;text-transform:uppercase;font-family:var(--sans);transition:.2s}
+.submit-btn:hover{background:var(--ink2)}
+.cancel-btn{padding:9px 16px;background:none;border:1px solid var(--border);border-radius:var(--r);font-size:.73rem;font-weight:700;cursor:pointer;color:var(--ink3);font-family:var(--sans);transition:.2s}
+.cancel-btn:hover{border-color:var(--ink3)}
+
+/* ─── PHOTO UPLOAD ─── */
+.photo-upload-area{border:2px dashed var(--border);border-radius:var(--r2);padding:20px;text-align:center;cursor:pointer;transition:.2s;position:relative;background:var(--paper)}
+.photo-upload-area:hover{border-color:var(--gold);background:var(--gold3)}
+.photo-upload-area.has-photo{border-style:solid;border-color:var(--sdg-green);background:#fff;padding:0;overflow:hidden}
+.photo-upload-area img{width:100%;max-height:220px;object-fit:contain;display:block;border-radius:var(--r)}
+.photo-upload-icon{font-size:2rem;margin-bottom:8px}
+.photo-upload-text{font-size:.76rem;color:var(--ink4);font-weight:600}
+.photo-upload-sub{font-size:.68rem;color:var(--ink4);margin-top:4px}
+.photo-change-btn{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.6);color:#fff;border:none;border-radius:var(--r);padding:4px 8px;font-size:.65rem;cursor:pointer;font-family:var(--sans)}
+#photo-input{display:none}
+
+/* ─── AI ANALYSIS ─── */
+.ai-analysis-box{background:var(--white);border:1px solid var(--border2);border-radius:var(--r2);overflow:hidden;margin-bottom:14px}
+.ai-hdr{padding:12px 18px;background:linear-gradient(135deg,#1a3a5c,#0d1b2a);display:flex;align-items:center;gap:10px}
+.ai-hdr-icon{font-size:1.2rem}
+.ai-hdr-title{font-size:.72rem;font-weight:700;color:rgba(255,255,255,.9);text-transform:uppercase;letter-spacing:1px}
+.ai-body{padding:16px 18px}
+.ai-loading{display:flex;align-items:center;gap:10px;color:var(--ink3);font-size:.78rem}
+.ai-spinner{width:20px;height:20px;border:2px solid var(--border);border-top-color:var(--sdg-green);border-radius:50%;animation:spin .8s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ai-result{display:none}
+.ai-verdict{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:var(--r);margin-bottom:12px;font-weight:700;font-size:.82rem}
+.ai-verdict.safe{background:var(--teal2);color:var(--teal)}
+.ai-verdict.caution{background:#fff8e1;color:#b7830a}
+.ai-verdict.unsafe{background:var(--red2);color:var(--red)}
+.ai-verdict-icon{font-size:1.4rem;flex-shrink:0}
+.ai-details{font-size:.76rem;color:var(--ink3);line-height:1.7;margin-bottom:12px}
+.ai-points{list-style:none;display:flex;flex-direction:column;gap:6px}
+.ai-point{display:flex;align-items:flex-start;gap:8px;font-size:.74rem;color:var(--ink2);line-height:1.5}
+.ai-point-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;margin-top:5px}
+.ai-analyze-btn{width:100%;padding:10px;background:linear-gradient(135deg,#1a3a5c,#0d1b2a);color:var(--gold2);border:none;border-radius:var(--r);font-size:.74rem;font-weight:700;cursor:pointer;letter-spacing:1px;text-transform:uppercase;font-family:var(--sans);transition:.2s;margin-top:8px}
+.ai-analyze-btn:hover{filter:brightness(1.2)}
+.ai-analyze-btn:disabled{opacity:.5;cursor:default}
+
+/* ─── MAP ─── */
+.map-card{background:var(--white);border:1px solid var(--border2);border-radius:var(--r2);overflow:hidden}
+.map-canvas{position:relative;height:300px;overflow:hidden}
+#leaflet-map{width:100%;height:100%}
+.map-legend{display:flex;gap:14px;padding:9px 14px;border-bottom:1px solid var(--border2);flex-wrap:wrap}
+.leg-item{display:flex;align-items:center;gap:5px;font-size:.68rem;color:var(--ink3)}
+.leg-dot{width:8px;height:8px;border-radius:50%;border:1.5px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+
+/* ─── PROFILE ─── */
+.profile-hero{background:var(--ink);padding:24px 22px;display:flex;align-items:center;gap:14px;border-bottom:1px solid rgba(255,255,255,.07)}
+.ph-avatar{width:52px;height:52px;border-radius:50%;background:var(--gold);display:flex;align-items:center;justify-content:center;color:var(--ink);font-size:1.1rem;font-weight:700;flex-shrink:0;overflow:hidden}
+.ph-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.ph-name{font-family:var(--serif);font-size:1.15rem;color:var(--white);letter-spacing:.4px}
+.ph-email{font-size:.72rem;color:rgba(255,255,255,.4);margin-top:2px}
+.ph-method{display:inline-block;margin-top:5px;background:rgba(255,255,255,.08);color:rgba(255,255,255,.45);padding:2px 7px;border-radius:3px;font-size:.62rem;font-weight:700;letter-spacing:.5px;text-transform:uppercase}
+.profile-stats{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--border2)}
+.pstat{padding:14px;text-align:center;border-right:1px solid var(--border2)}
+.pstat:last-child{border-right:none}
+.pstat .ps-num{font-family:var(--serif);font-size:1.5rem;color:var(--ink)}
+.pstat .ps-lbl{font-size:.62rem;color:var(--ink4);text-transform:uppercase;letter-spacing:.8px;margin-top:2px}
+.profile-info{padding:14px 18px}
+.pi-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border2);font-size:.76rem}
+.pi-row:last-of-type{border-bottom:none}
+.pi-lbl{color:var(--ink4);font-weight:700;text-transform:uppercase;letter-spacing:.5px;font-size:.62rem}
+.pi-val{color:var(--ink)}
+.logout-btn{width:100%;padding:9px;background:none;border:1px solid rgba(139,32,32,.4);color:var(--red);border-radius:var(--r);font-size:.73rem;font-weight:700;cursor:pointer;letter-spacing:.8px;text-transform:uppercase;font-family:var(--sans);transition:.2s;margin-top:14px}
+.logout-btn:hover{background:var(--red);color:var(--white)}
+
+/* ─── MODAL ─── */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:700;display:none;align-items:center;justify-content:center;padding:16px}
+.modal-bg.open{display:flex}
+.modal-box{background:var(--white);border-radius:var(--r2);max-width:460px;width:100%;overflow:hidden;box-shadow:0 24px 64px rgba(0,0,0,.3);animation:mslide .22s ease;max-height:90vh;overflow-y:auto}
+@keyframes mslide{from{transform:translateY(14px);opacity:0}to{transform:translateY(0);opacity:1}}
+.modal-hdr{background:var(--ink);padding:13px 18px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:1}
+.modal-hdr-dots{display:flex;gap:4px}
+.modal-hdr-title{font-size:.68rem;font-weight:700;color:rgba(255,255,255,.4);text-transform:uppercase;letter-spacing:1px}
+.modal-close{background:none;border:none;color:rgba(255,255,255,.4);cursor:pointer;font-size:.95rem;line-height:1;padding:2px 6px;transition:.2s}
+.modal-close:hover{color:var(--white)}
+.modal-body{padding:18px}
+.modal-body h3{font-family:var(--serif);font-size:1.1rem;color:var(--ink);margin-bottom:8px;font-weight:normal}
+.modal-pills{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:12px}
+.modal-info-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:14px}
+.mig-item{background:var(--paper);border:1px solid var(--border2);border-radius:var(--r);padding:9px 11px}
+.mig-lbl{font-size:.6rem;font-weight:700;color:var(--ink4);text-transform:uppercase;letter-spacing:.8px;margin-bottom:3px}
+.mig-val{font-size:.8rem;font-weight:700;color:var(--ink)}
+.modal-photo{width:100%;max-height:180px;object-fit:contain;border-radius:var(--r);margin-bottom:12px;border:1px solid var(--border2)}
+.modal-notes{font-size:.76rem;color:var(--ink3);line-height:1.7;padding:9px 11px;background:var(--paper);border-radius:var(--r);margin-bottom:14px;font-style:italic}
+.modal-contact-bar{display:flex;align-items:center;justify-content:space-between;padding:9px 11px;background:var(--gold3);border-radius:var(--r);margin-bottom:14px;font-size:.76rem;gap:8px;flex-wrap:wrap}
+.mcb-left{color:var(--gold);font-weight:700}
+.mcb-right{color:var(--ink2)}
+.phone-field{margin-bottom:12px}
+.phone-field label{display:block;font-size:.66rem;font-weight:700;color:var(--ink3);text-transform:uppercase;letter-spacing:.8px;margin-bottom:5px}
+.phone-field input{width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:var(--r);font-size:.82rem;font-family:var(--sans);outline:none;transition:.2s;background:var(--paper)}
+.phone-field input:focus{border-color:var(--gold)}
+.modal-acts{display:flex;gap:7px}
+.btn-request{flex:1;padding:9px;background:var(--ink);color:var(--gold2);border:none;border-radius:var(--r);font-size:.73rem;font-weight:700;cursor:pointer;letter-spacing:.7px;text-transform:uppercase;font-family:var(--sans);transition:.2s}
+.btn-request:hover{background:var(--ink2)}
+.btn-cancel{padding:9px 14px;background:none;border:1px solid var(--border);border-radius:var(--r);font-size:.73rem;font-weight:700;cursor:pointer;color:var(--ink3);font-family:var(--sans);transition:.2s}
+.btn-cancel:hover{border-color:var(--ink3)}
+
+/* ─── ACCEPTANCE MODAL ─── */
+#accept-bg{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:800;display:none;align-items:center;justify-content:center;padding:16px}
+#accept-bg.open{display:flex}
+.accept-box{background:var(--white);border-radius:var(--r2);max-width:500px;width:100%;overflow:hidden;box-shadow:0 28px 72px rgba(0,0,0,.4);animation:mslide .25s ease;max-height:90vh;overflow-y:auto}
+.accept-hdr{background:var(--red);padding:18px 22px;display:flex;align-items:center;gap:12px}
+.accept-hdr-icon{font-size:1.6rem;flex-shrink:0}
+.accept-hdr-text h3{font-family:var(--serif);font-size:1.1rem;color:#fff;font-weight:normal;letter-spacing:.3px}
+.accept-hdr-text p{font-size:.68rem;color:rgba(255,255,255,.6);margin-top:2px}
+.accept-body{padding:22px}
+.accept-drug-row{display:flex;align-items:center;gap:12px;background:var(--paper);border:1px solid var(--border2);border-radius:var(--r);padding:12px 14px;margin-bottom:18px}
+.accept-drug-icon{font-size:1.5rem}
+.accept-drug-name{font-family:var(--serif);font-size:1rem;color:var(--ink);font-weight:normal}
+.accept-drug-sub{font-size:.7rem;color:var(--ink4);margin-top:2px}
+.accept-title{font-size:.72rem;font-weight:700;color:var(--ink3);text-transform:uppercase;letter-spacing:.8px;margin-bottom:10px}
+.accept-terms{background:var(--red2);border:1px solid rgba(139,32,32,.18);border-radius:var(--r);padding:14px 16px;margin-bottom:16px}
+.accept-term{display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px solid rgba(139,32,32,.1);font-size:.76rem;color:var(--ink2);line-height:1.55}
+.accept-term:last-child{border-bottom:none;padding-bottom:0}
+.accept-term-num{width:20px;height:20px;border-radius:50%;background:var(--red);color:#fff;font-size:.62rem;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+.accept-checks{margin-bottom:16px;display:flex;flex-direction:column;gap:8px}
+.accept-check-row{display:flex;align-items:flex-start;gap:10px;padding:8px 10px;border:1px solid var(--border);border-radius:var(--r);cursor:pointer;transition:.2s;background:var(--white)}
+.accept-check-row:hover{border-color:var(--ink3);background:var(--paper)}
+.accept-check-row.checked{border-color:var(--sdg-green);background:var(--sdg-light)}
+.accept-check-box{width:16px;height:16px;border-radius:3px;border:2px solid var(--border);flex-shrink:0;margin-top:1px;display:flex;align-items:center;justify-content:center;transition:.2s;font-size:.65rem;color:#fff;background:#fff}
+.accept-check-row.checked .accept-check-box{background:var(--sdg-green);border-color:var(--sdg-green)}
+.accept-check-label{font-size:.74rem;color:var(--ink2);line-height:1.5}
+.accept-check-label strong{font-weight:700;color:var(--ink)}
+.accept-phone-row{margin-bottom:16px}
+.accept-phone-row label{display:block;font-size:.66rem;font-weight:700;color:var(--ink3);text-transform:uppercase;letter-spacing:.8px;margin-bottom:5px}
+.accept-phone-row input{width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:var(--r);font-size:.84rem;font-family:var(--sans);outline:none;transition:.2s;background:var(--paper)}
+.accept-phone-row input:focus{border-color:var(--sdg-green);background:var(--white)}
+.accept-acts{display:flex;gap:8px}
+.btn-accept{flex:1;padding:11px;border:none;border-radius:var(--r);font-size:.76rem;font-weight:700;cursor:pointer;letter-spacing:.8px;text-transform:uppercase;font-family:var(--sans);transition:.2s;background:#ccc;color:#fff}
+.btn-accept.ready{background:var(--sdg-green);color:#fff}
+.btn-accept.ready:hover{filter:brightness(1.1)}
+.btn-accept-cancel{padding:11px 16px;background:none;border:1px solid var(--border);border-radius:var(--r);font-size:.76rem;font-weight:700;cursor:pointer;color:var(--ink3);font-family:var(--sans);transition:.2s}
+.btn-accept-cancel:hover{border-color:var(--ink3)}
+.accept-success{display:none;flex-direction:column;align-items:center;justify-content:center;padding:32px 22px;text-align:center;gap:10px}
+.accept-success-icon{font-size:3rem;animation:bounceIn .4s ease}
+@keyframes bounceIn{0%{transform:scale(.3)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
+.accept-success h3{font-family:var(--serif);font-size:1.2rem;color:var(--sdg-green);font-weight:normal}
+.accept-success p{font-size:.76rem;color:var(--ink3);line-height:1.6;max-width:300px}
+
+/* ─── SHARED SUBMIT SCREEN ─── */
+#shared-screen{display:none;min-height:100vh;background:var(--paper);align-items:center;justify-content:center;padding:16px}
+.shared-wrap{max-width:540px;width:100%;background:var(--white);border-radius:var(--r3);box-shadow:0 8px 40px rgba(0,0,0,.14);overflow:hidden}
+.shared-hdr{background:var(--sdg-green);padding:24px 28px;display:flex;align-items:center;gap:14px}
+.shared-hdr-icon{font-size:2rem}
+.shared-hdr h2{font-family:var(--serif);font-size:1.2rem;color:#fff;font-weight:normal}
+.shared-hdr p{font-size:.72rem;color:rgba(255,255,255,.65);margin-top:2px}
+.disclaimer-box{margin:20px 24px 0;padding:12px 14px;background:var(--red2);border:1px solid rgba(139,32,32,.2);border-radius:var(--r);display:flex;gap:10px;align-items:flex-start}
+.disc-icon{font-size:1rem;flex-shrink:0;margin-top:1px}
+.disc-text{font-size:.74rem;color:var(--red);line-height:1.6}
+.disc-text strong{font-weight:700}
+.shared-form{padding:20px 24px 24px}
+
+/* ─── TOAST ─── */
+#toast{position:fixed;bottom:80px;right:16px;background:var(--ink);color:var(--gold2);padding:10px 16px;border-radius:var(--r);font-size:.73rem;font-weight:700;font-family:var(--sans);letter-spacing:.3px;z-index:9999;opacity:0;transform:translateY(6px);transition:.3s;pointer-events:none;border-left:3px solid var(--gold);max-width:280px}
+#toast.show{opacity:1;transform:translateY(0)}
+
+/* ─── MOBILE BOTTOM NAV ─── */
+.mob-nav{display:none;position:fixed;bottom:0;left:0;right:0;height:var(--mob-nav);background:var(--ink);border-top:1px solid rgba(255,255,255,.08);z-index:400;flex-direction:row;align-items:stretch;padding:0 4px;padding-bottom:env(safe-area-inset-bottom)}
+.mob-nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:none;border:none;cursor:pointer;color:rgba(255,255,255,.4);font-family:var(--sans);transition:.15s;padding:4px;border-radius:var(--r)}
+.mob-nav-btn.active{color:var(--gold2)}
+.mob-nav-icon{font-size:1.3rem;line-height:1}
+.mob-nav-label{font-size:.58rem;font-weight:700;letter-spacing:.3px;text-transform:uppercase}
+.mob-fab{position:fixed;bottom:72px;right:16px;width:52px;height:52px;border-radius:50%;background:var(--sdg-green);border:none;color:#fff;font-size:1.6rem;cursor:pointer;z-index:399;box-shadow:0 4px 16px rgba(63,126,68,.4);display:none;align-items:center;justify-content:center;transition:.2s}
+.mob-fab:hover{transform:scale(1.07)}
+
+/* ─── MOBILE CARDS VIEW ─── */
+.med-cards{display:none;flex-direction:column;gap:10px}
+.med-card{background:var(--white);border:1px solid var(--border2);border-radius:var(--r2);overflow:hidden;cursor:pointer;transition:.15s}
+.med-card:active{transform:scale(.98)}
+.med-card-photo{width:100%;height:130px;object-fit:cover;display:block}
+.med-card-photo-placeholder{width:100%;height:80px;background:var(--paper2);display:flex;align-items:center;justify-content:center;font-size:2rem;color:var(--ink4)}
+.med-card-body{padding:12px}
+.med-card-name{font-weight:700;font-size:.9rem;color:var(--ink);margin-bottom:4px}
+.med-card-row{display:flex;align-items:center;justify-content:space-between;margin-top:6px}
+.med-card-tags{display:flex;gap:4px;flex-wrap:wrap}
+
+/* ─── DB SYNC INDICATOR ─── */
+.sync-dot{width:6px;height:6px;border-radius:50%;background:#4cba6e;animation:pulse-sync 2s infinite}
+@keyframes pulse-sync{0%,100%{opacity:1}50%{opacity:.3}}
+.db-status{display:flex;align-items:center;gap:5px;font-size:.65rem;color:rgba(255,255,255,.35);margin-left:8px}
+
+/* ─── RESPONSIVE ─── */
+@media(max-width:820px){
+  .auth-wrap{grid-template-columns:1fr}
+  .auth-panel{display:none}
+  .auth-form-panel{border-radius:var(--r3)}
+  .sidebar{display:none}
+  .stats-row{grid-template-columns:1fr 1fr}
+  .tb-nav{display:none}
+  .tb-notif{display:none}
+  .mob-nav{display:flex}
+  .mob-fab{display:flex}
+  #app.show{padding-bottom:var(--mob-nav)}
+  .fr{grid-template-columns:1fr}
+  .med-table-wrap{display:none}
+  .med-cards{display:flex}
+  #toast{bottom:76px}
+}
+@media(max-width:480px){
+  .stats-row{grid-template-columns:1fr 1fr}
+  .pg{padding:12px}
+  .pg-hdr{flex-direction:column;gap:10px}
+  .pg-hdr .btn-group{display:flex;gap:6px;width:100%}
+  .pg-hdr .btn-group button{flex:1;font-size:.65rem;padding:6px 8px}
+  .shared-form{padding:16px}
+  .shared-hdr{padding:18px}
+  .accept-body{padding:16px}
+  .modal-body{padding:14px}
+  .map-canvas{height:240px}
+}
+</style>
+</head>
+<body>
+
+<!-- SDG SPLASH -->
+<div id="sdg-splash">
+  <div class="sdg-wheel"><div class="sdg-inner"><span class="sdg-num">3</span><span class="sdg-small">SDG</span></div></div>
+  <div class="sdg-title">Good Health &amp; Well-Being</div>
+  <div class="sdg-sub">Community medicine sharing — connecting surplus with those in need.</div>
+  <div class="sdg-brand"><span class="sdg-re">Re</span><span class="sdg-treat">Treat</span></div>
+  <div class="sdg-tag">Medicine Sharing Platform</div>
+  <div class="sdg-progress"><div class="sdg-bar"></div></div>
+</div>
+
+<!-- SHARED SUBMIT -->
+<div id="shared-screen">
+  <div class="shared-wrap">
+    <div class="shared-hdr"><div class="shared-hdr-icon">💊</div><div><h2>Add a Medicine Listing</h2><p>Someone shared this link so you can donate or list a medicine</p></div></div>
+    <div class="disclaimer-box"><span class="disc-icon">⚠️</span><div class="disc-text"><strong>Disclaimer:</strong> ReTreat is a community platform only. We are <strong>not responsible</strong> for the safety, efficacy, or condition of any listed medicine. Always consult a qualified pharmacist or physician before using any medication.</div></div>
+    <div class="shared-form">
+      <div class="fgrp"><label>Your Name</label><input type="text" id="sh-name" placeholder="Full name"></div>
+      <div class="fgrp"><label>Phone</label><input type="tel" id="sh-phone" placeholder="+20 10x xxxx xxxx"></div>
+      <div class="fgrp"><label>Medicine Name</label><input type="text" id="sh-mname" placeholder="e.g. Paracetamol 500mg"></div>
+      <div class="fr">
+        <div class="fgrp"><label>Category</label><select id="sh-cat"><option>Painkillers</option><option>Antibiotics</option><option>Blood Pressure</option><option>Diabetes</option><option>Vitamins</option><option>Heart</option><option>Digestive</option><option>Respiratory</option><option>Other</option></select></div>
+        <div class="fgrp"><label>Quantity</label><input type="number" id="sh-qty" placeholder="Units" min="1"></div>
+      </div>
+      <div class="fgrp"><label>Expiry Date</label><input type="date" id="sh-exp"></div>
+      <!-- Photo upload for shared -->
+      <div class="fgrp"><label>📷 Photo (optional)</label>
+        <div class="photo-upload-area" id="sh-photo-area" onclick="document.getElementById('sh-photo-input').click()">
+          <div class="photo-upload-icon">📸</div>
+          <div class="photo-upload-text">Tap to add photo</div>
+          <div class="photo-upload-sub">Helps verify the medicine</div>
+        </div>
+        <input type="file" id="sh-photo-input" accept="image/*" capture="environment" onchange="handleSharedPhoto(this)">
+      </div>
+      <div class="fgrp"><label>Notes (optional)</label><textarea id="sh-notes" rows="2" placeholder="Condition, packaging details..."></textarea></div>
+      <div class="radio-row" style="margin-bottom:14px">
+        <div class="ropt sel" id="sh-free" onclick="shSelPrice('free')">Free Donation</div>
+        <div class="ropt" id="sh-paid" onclick="shSelPrice('paid')">Nominal Price</div>
+      </div>
+      <div class="fgrp" id="sh-price-fld" style="display:none"><label>Price (EGP)</label><input type="number" id="sh-price" placeholder="0"></div>
+      <button class="submit-btn" style="width:100%;margin-top:4px" onclick="submitShared()">Submit Listing</button>
+    </div>
+  </div>
+</div>
+
+<!-- AUTH -->
+<div id="auth-screen">
+  <div class="auth-wrap">
+    <div class="auth-panel">
+      <div class="ap-sdg"><div class="ap-sdg-num">3</div><div class="ap-sdg-text"><strong>UN SDG Goal 3</strong><br>Good Health &amp; Well-Being — connecting surplus medicines with those who need them.</div></div>
+      <div>
+        <div class="ap-logo"><div><span class="ap-re">Re</span><span class="ap-treat">Treat</span></div><div class="ap-tag">Medicine Sharing Platform</div></div>
+        <div class="ap-line"></div>
+        <div class="ap-desc">Connect surplus medicines — from pharmacies and households — with those who need them.</div>
+        <div class="ap-feat"><span class="ap-feat-dot"></span>Locate nearby medicines instantly</div>
+        <div class="ap-feat"><span class="ap-feat-dot"></span>Free listings for those in need</div>
+        <div class="ap-feat"><span class="ap-feat-dot"></span>AI photo safety analysis</div>
+        <div class="ap-feat"><span class="ap-feat-dot"></span>Shareable submission links</div>
+      </div>
+      <div style="font-size:.62rem;color:rgba(255,255,255,.18);letter-spacing:.5px;margin-top:16px">&copy; 2025 ReTreat · SDG 3</div>
+    </div>
+    <div class="auth-form-panel">
+      <div class="atabs">
+        <button class="atab active" onclick="switchAuth('login')">Sign In</button>
+        <button class="atab" onclick="switchAuth('register')">Register</button>
+      </div>
+      <div class="soc-row">
+        <button class="soc-btn" id="btn-google" onclick="triggerGoogleSignIn()">
+          <svg viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20H24v8h11.3C33.5 32.5 29.2 35 24 35c-6.1 0-11-4.9-11-11s4.9-11 11-11c2.8 0 5.3 1 7.2 2.7l5.7-5.7C33.6 7 29 5 24 5 13.5 5 5 13.5 5 24s8.5 19 19 19c9.8 0 18.3-7 19.7-16.4.1-.8.2-1.7.2-2.6 0-.7 0-1.3-.3-4z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.5 16 19 13 24 13c2.8 0 5.3 1 7.2 2.7l5.7-5.7C33.6 7 29 5 24 5 16.3 5 9.7 9.1 6.3 14.7z"/><path fill="#4CAF50" d="M24 43c5.2 0 9.8-2 13.3-5.1l-6.2-5.1C29.3 34.6 26.8 35.5 24 35.5c-5.2 0-9.5-3.5-11.1-8.2l-6.5 5C9.5 39 16.3 43 24 43z"/><path fill="#1976D2" d="M43.6 20H24v8h11.3c-.9 2.4-2.5 4.4-4.5 5.8l6.2 5.1C40.8 35.5 44 30.2 44 24c0-.7 0-1.3-.4-4z"/></svg>
+          Continue with Google
+        </button>
+        <button class="soc-btn" id="btn-facebook" onclick="triggerFacebookSignIn()">
+          <svg viewBox="0 0 48 48"><path fill="#1877F2" d="M48 24C48 10.7 37.3 0 24 0S0 10.7 0 24c0 12 8.8 21.9 20.3 23.7V31h-6v-7h6v-5.3c0-6 3.6-9.3 9-9.3 2.6 0 5.4.5 5.4.5v5.9h-3c-3 0-3.9 1.9-3.9 3.8V24h6.6l-1 7h-5.6v16.7C39.2 45.9 48 36 48 24z"/></svg>
+          Continue with Facebook
+        </button>
+      </div>
+      <div class="or-div">or</div>
+      <div id="login-form">
+        <div class="fg"><label>Email Address</label><input type="email" id="auth-email" placeholder="your@email.com"></div>
+        <div class="fg"><label>Password</label><input type="password" id="auth-pass" placeholder="••••••••"></div>
+        <button class="btn-main" onclick="emailLogin()">Sign In</button>
+      </div>
+      <div id="register-form" style="display:none">
+        <div class="fg"><label>Full Name</label><input type="text" id="reg-name" placeholder="Your full name"></div>
+        <div class="fg"><label>Email Address</label><input type="email" id="reg-email" placeholder="your@email.com"></div>
+        <div class="fg"><label>Phone Number</label><input type="tel" id="reg-phone" placeholder="+20 10x xxxx xxxx"></div>
+        <div class="fg"><label>Password</label><input type="password" id="reg-pass" placeholder="••••••••"></div>
+        <button class="btn-main" onclick="register()">Create Account</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div class="topbar">
+    <div class="tb-logo"><span class="tb-re">Re</span><span class="tb-treat">Treat</span></div>
+    <div class="tb-nav">
+      <button class="tnav active" id="tn-home" onclick="goPage('home');setNav(this)">Dashboard</button>
+      <button class="tnav" id="tn-add" onclick="goPage('add');setNav(this)">Add Listing</button>
+      <button class="tnav" id="tn-map" onclick="goPage('map');setNav(this)">Nearby Map</button>
+      <button class="tnav" id="tn-profile" onclick="goPage('profile');setNav(this)">Account</button>
+    </div>
+    <div class="tb-right">
+      <div class="db-status"><div class="sync-dot"></div><span>Live DB</span></div>
+      <button class="tb-notif" onclick="showToast('3 new requests pending')">Notif <span class="nb" id="notif-count">3</span></button>
+      <div class="tb-user" onclick="goPage('profile');setNav(document.getElementById('tn-profile'))">
+        <div class="tb-avatar" id="tb-av">R</div>
+        <span class="tb-uname" id="tb-uname">User</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-layout">
+    <div class="sidebar">
+      <span class="sb-lbl">Availability</span>
+      <button class="sb-item active" id="si-all" onclick="sideFilter('all',this)"><span class="sb-ico">◻</span>All Medicines<span class="sb-badge" id="sbb-all">0</span></button>
+      <button class="sb-item" id="si-free" onclick="sideFilter('free',this)"><span class="sb-ico">✓</span>Free Only<span class="sb-badge" id="sbb-free">0</span></button>
+      <button class="sb-item" id="si-paid" onclick="sideFilter('paid',this)"><span class="sb-ico">$</span>Low Cost<span class="sb-badge" id="sbb-paid">0</span></button>
+      <div class="sb-divider"></div>
+      <span class="sb-lbl">Source</span>
+      <button class="sb-item" id="si-pharmacy" onclick="sideFilter('pharmacy',this)"><span class="sb-ico">+</span>Pharmacies<span class="sb-badge" id="sbb-pharm">0</span></button>
+      <button class="sb-item" id="si-home" onclick="sideFilter('home',this)"><span class="sb-ico">⌂</span>From Homes<span class="sb-badge" id="sbb-home">0</span></button>
+      <div class="sb-divider"></div>
+      <span class="sb-lbl">Category</span>
+      <button class="sb-item" onclick="filterCat('Painkillers')"><span class="sb-ico">•</span>Painkillers</button>
+      <button class="sb-item" onclick="filterCat('Antibiotics')"><span class="sb-ico">•</span>Antibiotics</button>
+      <button class="sb-item" onclick="filterCat('Heart')"><span class="sb-ico">•</span>Heart</button>
+      <button class="sb-item" onclick="filterCat('Vitamins')"><span class="sb-ico">•</span>Vitamins</button>
+      <button class="sb-item" onclick="filterCat('Diabetes')"><span class="sb-ico">•</span>Diabetes</button>
+      <button class="sb-item" onclick="filterCat('Respiratory')"><span class="sb-ico">•</span>Respiratory</button>
+      <div class="sb-divider"></div>
+      <div class="sb-stats">
+        <div class="sb-stat-row"><span class="ssr-lbl">Total</span><span class="ssr-val" id="ss-total">0</span></div>
+        <div class="sb-stat-row"><span class="ssr-lbl">Free</span><span class="ssr-val" id="ss-free">0</span></div>
+        <div class="sb-stat-row"><span class="ssr-lbl">Pharmacies</span><span class="ssr-val" id="ss-pharm">0</span></div>
+        <div class="sb-stat-row"><span class="ssr-lbl">Home Donors</span><span class="ssr-val" id="ss-home">0</span></div>
+      </div>
+      <div class="sb-share">
+        <div class="sb-share-lbl">📤 Share Link</div>
+        <div class="sb-share-desc">Let anyone add a drug listing without signing in.</div>
+        <button class="sb-share-btn" onclick="copyShareLink()">Copy Submission Link</button>
+      </div>
+    </div>
+
+    <div class="main">
+
+      <!-- HOME -->
+      <div id="pg-home" class="pg active">
+        <div class="pg-hdr">
+          <div class="pg-hdr-left"><h2>Available Medicines</h2><p>Surplus medicines from pharmacies &amp; households</p></div>
+          <div class="btn-group" style="display:flex;gap:8px;flex-shrink:0">
+            <button class="btn-green" onclick="copyShareLink()">📤 Share</button>
+            <button class="btn-solid" onclick="requestLocation()">📍 Locate</button>
+          </div>
+        </div>
+        <div class="disclaimer-banner"><span class="db-icon">⚠️</span><div class="db-text"><strong>Important:</strong> ReTreat is a community sharing platform. We are <strong>not responsible</strong> for the safety, quality, or suitability of any listed medicine. Always verify with a licensed pharmacist before use.</div></div>
+        <div class="stats-row">
+          <div class="stat-card"><div class="sc-num" id="sc-total">0</div><div class="sc-lbl">Available</div><div class="sc-sub">All listings</div></div>
+          <div class="stat-card"><div class="sc-num" id="sc-free">0</div><div class="sc-lbl">Free</div><div class="sc-sub">No cost</div></div>
+          <div class="stat-card"><div class="sc-num" id="sc-pharm">0</div><div class="sc-lbl">Pharmacies</div><div class="sc-sub">Verified</div></div>
+          <div class="stat-card"><div class="sc-num" id="sc-home">0</div><div class="sc-lbl">Households</div><div class="sc-sub">Donors</div></div>
+        </div>
+        <div class="search-row">
+          <div class="search-box"><span>🔍</span><input placeholder="Search medicine, category, location..." id="search-inp" oninput="filterMeds()"></div>
+        </div>
+        <div class="f-tabs">
+          <button class="ftab active" onclick="filterTab('all',this)">All</button>
+          <button class="ftab" onclick="filterTab('free',this)">Free Only</button>
+          <button class="ftab" onclick="filterTab('paid',this)">Low Cost</button>
+          <button class="ftab" onclick="filterTab('pharmacy',this)">Pharmacies</button>
+          <button class="ftab" onclick="filterTab('home',this)">From Home</button>
+          <button class="ftab" onclick="filterTab('shared',this)">Via Link 🔗</button>
+        </div>
+        <!-- Desktop Table -->
+        <div class="med-table-wrap">
+          <table class="med-table">
+            <thead><tr><th>Medicine</th><th>Source</th><th>Price</th><th>Qty</th><th>Location</th><th>Expiry</th><th></th></tr></thead>
+            <tbody id="med-tbody"></tbody>
+          </table>
+        </div>
+        <!-- Mobile Cards -->
+        <div class="med-cards" id="med-cards"></div>
+      </div>
+
+      <!-- ADD -->
+      <div id="pg-add" class="pg">
+        <div class="pg-hdr"><div class="pg-hdr-left"><h2>New Listing</h2><p>Share a surplus medicine with your community</p></div></div>
+        <div class="disclaimer-banner"><span class="db-icon">⚠️</span><div class="db-text"><strong>Disclaimer:</strong> By submitting, you confirm you own or have the right to share this medicine. ReTreat bears <strong>no responsibility</strong> for the safety or condition of listed medications.</div></div>
+        <div class="form-wrap">
+
+          <!-- Photo + AI Analysis -->
+          <div class="form-card">
+            <div class="fc-hdr"><div class="fc-hdr-dot"><div class="fd fd-r"></div><div class="fd fd-y"></div><div class="fd fd-g"></div></div><span class="fc-title">📷 Medicine Photo + AI Analysis</span></div>
+            <div class="fc-body">
+              <div class="fgrp"><label>Upload Photo</label>
+                <div class="photo-upload-area" id="main-photo-area" onclick="document.getElementById('main-photo-input').click()">
+                  <div class="photo-upload-icon">📸</div>
+                  <div class="photo-upload-text">Click or tap to upload photo</div>
+                  <div class="photo-upload-sub">JPG, PNG — helps verify medicine condition</div>
+                </div>
+                <input type="file" id="main-photo-input" accept="image/*" capture="environment" onchange="handleMainPhoto(this)">
+              </div>
+              <button class="ai-analyze-btn" id="ai-analyze-btn" onclick="runAIAnalysis()" disabled>🤖 Analyse with AI</button>
+            </div>
+          </div>
+
+          <!-- AI Result Box -->
+          <div class="ai-analysis-box" id="ai-box" style="display:none">
+            <div class="ai-hdr"><span class="ai-hdr-icon">🤖</span><span class="ai-hdr-title">AI Safety Analysis</span></div>
+            <div class="ai-body">
+              <div class="ai-loading" id="ai-loading"><div class="ai-spinner"></div><span>Analysing medicine photo...</span></div>
+              <div class="ai-result" id="ai-result"></div>
+            </div>
+          </div>
+
+          <div class="form-card">
+            <div class="fc-hdr"><div class="fc-hdr-dot"><div class="fd fd-r"></div><div class="fd fd-y"></div><div class="fd fd-g"></div></div><span class="fc-title">Medicine Details</span></div>
+            <div class="fc-body">
+              <div class="fgrp"><label>Medicine Name</label><input type="text" id="f-name" placeholder="e.g. Paracetamol 500mg"></div>
+              <div class="fr">
+                <div class="fgrp"><label>Category</label><select id="f-cat"><option>Painkillers</option><option>Antibiotics</option><option>Blood Pressure</option><option>Diabetes</option><option>Vitamins</option><option>Heart</option><option>Digestive</option><option>Respiratory</option><option>Other</option></select></div>
+                <div class="fgrp"><label>Quantity</label><input type="number" id="f-qty" placeholder="Number of units" min="1"></div>
+              </div>
+              <div class="fgrp"><label>Expiry Date</label><input type="date" id="f-exp"></div>
+            </div>
+          </div>
+          <div class="form-card">
+            <div class="fc-hdr"><div class="fc-hdr-dot"><div class="fd fd-r"></div><div class="fd fd-y"></div><div class="fd fd-g"></div></div><span class="fc-title">Source &amp; Pricing</span></div>
+            <div class="fc-body">
+              <div class="fgrp"><label>Source</label><div class="radio-row"><div class="ropt sel" id="src-home" onclick="selSrc('home')">⌂ From Home</div><div class="ropt" id="src-pharm" onclick="selSrc('pharmacy')">+ From Pharmacy</div></div></div>
+              <div class="fgrp"><label>Pricing</label><div class="radio-row"><div class="ropt sel" id="pr-free" onclick="selPrice('free')">Free Donation</div><div class="ropt" id="pr-paid" onclick="selPrice('paid')">Nominal Price</div></div></div>
+              <div class="fgrp" id="price-fld" style="display:none"><label>Price (EGP)</label><input type="number" id="f-price" placeholder="0" min="0"></div>
+            </div>
+          </div>
+          <div class="form-card">
+            <div class="fc-hdr"><div class="fc-hdr-dot"><div class="fd fd-r"></div><div class="fd fd-y"></div><div class="fd fd-g"></div></div><span class="fc-title">Contact &amp; Notes</span></div>
+            <div class="fc-body">
+              <div class="fgrp"><label>Phone Number</label><input type="tel" id="f-phone" placeholder="+20 10x xxxx xxxx"></div>
+              <div class="fgrp"><label>Notes (optional)</label><textarea id="f-notes" rows="3" placeholder="Condition, usage history, packaging details..."></textarea></div>
+            </div>
+          </div>
+          <div class="form-footer">
+            <button class="submit-btn" onclick="addMed()">Publish Listing</button>
+            <button class="cancel-btn" onclick="goPage('home');setNav(document.getElementById('tn-home'))">Cancel</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- MAP -->
+      <div id="pg-map" class="pg">
+        <div class="pg-hdr"><div class="pg-hdr-left"><h2>Nearby Map</h2><p>Live map of medicines around you</p></div><button class="btn-solid" onclick="requestLocation()">📍 Update</button></div>
+        <div class="map-card">
+          <div class="map-legend">
+            <div class="leg-item"><div class="leg-dot" style="background:#e05c5c"></div>You</div>
+            <div class="leg-item"><div class="leg-dot" style="background:var(--blue)"></div>Pharmacy</div>
+            <div class="leg-item"><div class="leg-dot" style="background:var(--gold)"></div>Home Donor</div>
+          </div>
+          <div class="map-canvas"><div id="leaflet-map"></div></div>
+          <div style="padding:14px 18px;overflow-x:auto">
+            <p style="font-size:.63rem;font-weight:700;color:var(--ink4);text-transform:uppercase;letter-spacing:1px;margin-bottom:9px">Closest Results</p>
+            <table class="med-table"><thead><tr><th>Medicine</th><th>Source</th><th>Price</th><th>Distance</th><th></th></tr></thead><tbody id="nearby-tbody"></tbody></table>
+          </div>
+        </div>
+      </div>
+
+      <!-- PROFILE -->
+      <div id="pg-profile" class="pg">
+        <div class="pg-hdr"><div class="pg-hdr-left"><h2>My Account</h2><p>Profile overview and activity summary</p></div></div>
+        <div style="max-width:460px">
+          <div style="background:var(--white);border:1px solid var(--border2);border-radius:var(--r2);overflow:hidden">
+            <div class="profile-hero"><div class="ph-avatar" id="ph-av">R</div><div><div class="ph-name" id="ph-name">—</div><div class="ph-email" id="ph-email">—</div><div class="ph-method" id="ph-method">—</div></div></div>
+            <div class="profile-stats">
+              <div class="pstat"><div class="ps-num" id="ps-don">0</div><div class="ps-lbl">Donated</div></div>
+              <div class="pstat"><div class="ps-num" id="ps-rec">0</div><div class="ps-lbl">Received</div></div>
+              <div class="pstat"><div class="ps-num" id="ps-sav">0</div><div class="ps-lbl">EGP Saved</div></div>
+            </div>
+            <div class="profile-info">
+              <div class="pi-row"><span class="pi-lbl">Phone</span><span class="pi-val" id="pi-phone">—</span></div>
+              <div class="pi-row"><span class="pi-lbl">Member Since</span><span class="pi-val">May 2025</span></div>
+              <div class="pi-row"><span class="pi-lbl">Login Method</span><span class="pi-val" id="pi-method">—</span></div>
+              <div class="pi-row"><span class="pi-lbl">Listings Added</span><span class="pi-val" id="pi-listed">0</span></div>
+              <div class="pi-row"><span class="pi-lbl">DB Entries</span><span class="pi-val" id="pi-db-count">0</span></div>
+              <button class="logout-btn" onclick="logout()">Sign Out</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- MOBILE BOTTOM NAV -->
+  <nav class="mob-nav">
+    <button class="mob-nav-btn active" id="mn-home" onclick="goPage('home');setMobNav(this)"><span class="mob-nav-icon">🏠</span><span class="mob-nav-label">Home</span></button>
+    <button class="mob-nav-btn" id="mn-map" onclick="goPage('map');setMobNav(this)"><span class="mob-nav-icon">🗺️</span><span class="mob-nav-label">Map</span></button>
+    <button class="mob-nav-btn" id="mn-add" onclick="goPage('add');setMobNav(this)"><span class="mob-nav-icon">➕</span><span class="mob-nav-label">Add</span></button>
+    <button class="mob-nav-btn" id="mn-share" onclick="copyShareLink()"><span class="mob-nav-icon">📤</span><span class="mob-nav-label">Share</span></button>
+    <button class="mob-nav-btn" id="mn-profile" onclick="goPage('profile');setMobNav(this)"><span class="mob-nav-icon">👤</span><span class="mob-nav-label">Account</span></button>
+  </nav>
+</div>
+
+<!-- DETAIL MODAL -->
+<div class="modal-bg" id="modal-bg" onclick="closeMod(event)">
+  <div class="modal-box">
+    <div class="modal-hdr"><div class="modal-hdr-dots"><div class="fd fd-r"></div><div class="fd fd-y"></div><div class="fd fd-g"></div></div><span class="modal-hdr-title" id="mod-title">Medicine Details</span><button class="modal-close" onclick="closeMod()">✕</button></div>
+    <div class="modal-body">
+      <img id="mod-photo" class="modal-photo" style="display:none" src="" alt="Medicine photo">
+      <h3 id="mod-name"></h3>
+      <div class="modal-pills" id="mod-pills"></div>
+      <div class="modal-info-grid" id="mod-grid"></div>
+      <div class="modal-notes" id="mod-notes"></div>
+      <div class="modal-contact-bar"><span class="mcb-left" id="mod-owner"></span><span class="mcb-right" id="mod-phone"></span></div>
+      <div class="modal-acts">
+        <button class="btn-request" onclick="openAcceptFromModal()">Request Medicine</button>
+        <button class="btn-cancel" onclick="closeMod()">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ACCEPTANCE MODAL -->
+<div id="accept-bg">
+  <div class="accept-box">
+    <div class="accept-hdr"><div class="accept-hdr-icon">⚠️</div><div class="accept-hdr-text"><h3>Safety Acknowledgement</h3><p>Please read and confirm before requesting</p></div></div>
+    <div id="accept-view-terms">
+      <div class="accept-body">
+        <div class="accept-drug-row"><div class="accept-drug-icon">💊</div><div><div class="accept-drug-name" id="ac-drug-name">—</div><div class="accept-drug-sub" id="ac-drug-sub">—</div></div></div>
+        <p class="accept-title">Important Terms</p>
+        <div class="accept-terms">
+          <div class="accept-term"><div class="accept-term-num">1</div><div>ReTreat is a <strong>community platform only</strong>. We do not verify medicine quality, safety, or authenticity.</div></div>
+          <div class="accept-term"><div class="accept-term-num">2</div><div>Always <strong>consult a licensed pharmacist or physician</strong> before using any medicine you receive through this platform.</div></div>
+          <div class="accept-term"><div class="accept-term-num">3</div><div>Once you receive this medicine, it is <strong>entirely your responsibility</strong>. ReTreat accepts no liability for any adverse outcomes.</div></div>
+        </div>
+        <div class="accept-checks">
+          <div class="accept-check-row" onclick="toggleCheck(this,0)"><div class="accept-check-box" id="chk-0"></div><div class="accept-check-label"><strong>I understand</strong> this is community-shared medicine and not dispensed by a pharmacy.</div></div>
+          <div class="accept-check-row" onclick="toggleCheck(this,1)"><div class="accept-check-box" id="chk-1"></div><div class="accept-check-label"><strong>I will consult</strong> a pharmacist or doctor before using this medicine.</div></div>
+          <div class="accept-check-row" onclick="toggleCheck(this,2)"><div class="accept-check-box" id="chk-2"></div><div class="accept-check-label"><strong>I accept full responsibility</strong> for my decision to use this medicine.</div></div>
+        </div>
+        <div class="accept-phone-row"><label>Your Contact Phone</label><input type="tel" id="ac-phone" placeholder="+20 10x xxxx xxxx" oninput="checkAcceptReady()"></div>
+        <div class="accept-acts">
+          <button class="btn-accept" id="btn-accept-confirm" disabled onclick="confirmAccept()">Confirm Request</button>
+          <button class="btn-accept-cancel" onclick="closeAccept()">Cancel</button>
+        </div>
+      </div>
+    </div>
+    <div class="accept-success" id="accept-view-success">
+      <div class="accept-success-icon">✅</div>
+      <h3>Request Sent!</h3>
+      <p id="ac-success-msg"></p>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* ══════════════════════════════════════════
+   DATABASE — uses window.storage (artifact persistent storage)
+   Falls back to localStorage for non-artifact environments
+══════════════════════════════════════════ */
+
+const DB_KEY = 'retreat-medicines-v2';
+
+async function dbGet(){
+  try{
+    if(window.storage){
+      const r = await window.storage.get(DB_KEY, true); // shared=true
+      return r ? JSON.parse(r.value) : null;
+    }
+  }catch(e){}
+  try{ const v = localStorage.getItem(DB_KEY); return v ? JSON.parse(v) : null; }catch(e){}
+  return null;
+}
+
+async function dbSet(data){
+  try{
+    if(window.storage){
+      await window.storage.set(DB_KEY, JSON.stringify(data), true); // shared=true
+      return;
+    }
+  }catch(e){}
+  try{ localStorage.setItem(DB_KEY, JSON.stringify(data)); }catch(e){}
+}
+
+/* ══════════════════════════════════════════
+   MODELS
+══════════════════════════════════════════ */
+class User{
+  constructor(id,name,email,phone,loginMethod,avatar=''){
+    Object.assign(this,{id,name,email,phone,loginMethod,avatar,donated:0,received:0,moneySaved:0});
+  }
+  getInitial(){ return (this.name||'U')[0].toUpperCase(); }
+}
+
+class Medicine{
+  constructor(id,name,category,qty,expiry,source,priceType,price,phone,notes,ownerId,ownerName,location,viaLink=false,photo=''){
+    Object.assign(this,{id,name,category,qty,expiry,source,priceType,price,phone,notes,ownerId,ownerName,location,viaLink,photo});
+    this.createdAt = Date.now();
+  }
+  getPriceLabel(){ return this.priceType==='free'?'Free':'EGP '+this.price; }
+  getCategoryColor(){
+    const m={Painkillers:'#e05c5c',Antibiotics:'#1a3a5c',Vitamins:'#3f7e44','Blood Pressure':'#9a7340',Heart:'#8b2020',Diabetes:'#9a4a00',Digestive:'#5a6e00',Respiratory:'#1a6b5a',Other:'#4a6278'};
+    return m[this.category]||'#4a6278';
+  }
+}
+
+class MedicineStore{
+  constructor(){ this.items=[]; }
+  getAll(){ return [...this.items]; }
+  getById(id){ return this.items.find(m=>m.id==id); }
+  add(m){ this.items.push(m); this._persist(); }
+  filterBy(t){
+    if(t==='all') return this.getAll();
+    if(t==='free') return this.items.filter(m=>m.priceType==='free');
+    if(t==='paid') return this.items.filter(m=>m.priceType==='paid');
+    if(t==='pharmacy') return this.items.filter(m=>m.source==='pharmacy');
+    if(t==='home') return this.items.filter(m=>m.source==='home');
+    if(t==='shared') return this.items.filter(m=>m.viaLink);
+    return this.getAll();
+  }
+  filterByCategory(c){ return this.items.filter(m=>m.category===c); }
+  search(q){ const l=q.toLowerCase(); return this.items.filter(m=>m.name.toLowerCase().includes(l)||m.category.toLowerCase().includes(l)||(m.location.label||'').toLowerCase().includes(l)); }
+  stats(){ return {total:this.items.length,free:this.items.filter(m=>m.priceType==='free').length,pharmacy:this.items.filter(m=>m.source==='pharmacy').length,home:this.items.filter(m=>m.source==='home').length}; }
+  async _persist(){ await dbSet(this.items); }
+  async _load(){
+    const saved = await dbGet();
+    if(saved && saved.length){
+      this.items = saved.map(d=>{
+        const m = new Medicine(d.id,d.name,d.category,d.qty,d.expiry,d.source,d.priceType,d.price,d.phone,d.notes,d.ownerId,d.ownerName,d.location,d.viaLink||false,d.photo||'');
+        m.createdAt = d.createdAt||Date.now();
+        return m;
+      });
+      return true;
+    }
+    return false;
+  }
+}
+
+class LocationService{
+  constructor(){ this.userPos=null; this._leafletMarkers=[]; }
+  requestLocation(cb){
+    if(!navigator.geolocation){ cb(null,'Not supported'); return; }
+    navigator.geolocation.getCurrentPosition(
+      p=>{ this.userPos={lat:p.coords.latitude,lng:p.coords.longitude}; cb(this.userPos,null); },
+      e=>{ cb(null,e.message); },
+      {timeout:8000,enableHighAccuracy:true}
+    );
+  }
+  distanceTo(lat,lng){
+    if(!this.userPos) return '?';
+    const R=6371,dL=(lat-this.userPos.lat)*Math.PI/180,dG=(lng-this.userPos.lng)*Math.PI/180,
+      a=Math.sin(dL/2)**2+Math.cos(this.userPos.lat*Math.PI/180)*Math.cos(lat*Math.PI/180)*Math.sin(dG/2)**2;
+    return (R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a))).toFixed(1);
+  }
+}
+
+class AuthService{
+  constructor(){ this.currentUser=null; }
+  login(name,email,phone,method,avatar=''){ this.currentUser=new User(Date.now(),name,email,phone,method,avatar); return this.currentUser; }
+  logout(){ this.currentUser=null; }
+}
+
+/* ══ Instances ══ */
+const store   = new MedicineStore();
+const locSvc  = new LocationService();
+const authSvc = new AuthService();
+
+let activeFilter='all', activeMedId=null, selSrcVal='home', selPriceVal='free';
+let shPriceVal='free';
+let mainPhotoData='', sharedPhotoData='';
+let acceptChecks=[false,false,false];
+let leafletMap=null;
+
+/* ══ SEEDS ══ */
+const seeds=[
+  [1,'Paracetamol 500mg','Painkillers',20,'2026-08-01','home','free',0,'01012345678','Full box, only 4 tablets used. Sealed blister packs.','u1','Ahmed Mohamed',{lat:30.07,lng:31.28,label:'Nasr City, Cairo'},false,''],
+  [2,'Amoxicillin 250mg','Antibiotics',14,'2025-12-20','pharmacy','paid',15,'01098765432','Half box from Al-Shifa Pharmacy.','u2','Al-Shifa Pharmacy',{lat:30.06,lng:31.27,label:'Heliopolis'},false,''],
+  [3,'Amlodipine 5mg','Blood Pressure',30,'2026-05-15','home','free',0,'01155443322',"Father's medication — doctor changed prescription. Unopened.",'u3','Samar Ali',{lat:30.08,lng:31.29,label:'Ain Shams'},false,''],
+  [4,'Metformin 500mg','Diabetes',60,'2026-11-30','pharmacy','paid',25,'01234567890','Two full boxes. Al-Nour Pharmacy.','u4','Al-Nour Pharmacy',{lat:30.05,lng:31.26,label:'Al-Matariya'},false,''],
+  [5,'Vitamin C 1000mg','Vitamins',50,'2027-03-01','home','free',0,'01012312312','Unopened supplement box. Effervescent tablets.','u5','Mona Hassan',{lat:30.09,lng:31.30,label:'Al-Zaitoun'},false,''],
+  [6,'Omeprazole 20mg','Digestive',28,'2026-07-10','home','paid',10,'01099887766','Approximately two weeks supply remaining.','u6','Khaled Omar',{lat:30.07,lng:31.25,label:'Banha, Qalyubia'},false,''],
+  [7,'Salbutamol Inhaler','Respiratory',1,'2026-09-01','pharmacy','paid',30,'01155667788','Nearly new, used twice only.','u7','Al-Hilal Pharmacy',{lat:30.10,lng:31.31,label:'Shubra'},false,''],
+  [8,'Aspirin 100mg','Heart',90,'2026-12-01','home','free',0,'01066554433','Full unopened box.','u8','Nahed Mahmoud',{lat:30.06,lng:31.28,label:'Al-Marg'},false,''],
+  [9,'Zinc + Vitamin D','Vitamins',45,'2027-01-15','home','free',0,'01012398765','Dietary supplement. Not completed.','u9','Rami Salem',{lat:30.08,lng:31.27,label:'Heliopolis'},false,''],
+  [10,'Cetirizine 10mg','Other',18,'2026-06-20','pharmacy','paid',8,'01087654321','Antihistamine from Al-Nahda Pharmacy.','u10','Al-Nahda Pharmacy',{lat:30.05,lng:31.29,label:'Ain Shams'},false,''],
+];
+
+/* ══════════════════════════════════════════
+   BOOT
+══════════════════════════════════════════ */
+async function boot(){
+  const params=new URLSearchParams(window.location.search);
+  const isSharedSubmit=params.get('submit')==='1';
+  
+  // Load DB
+  const loaded = await store._load();
+  if(!loaded){
+    seeds.forEach(s=>store.items.push(new Medicine(...s)));
+    await store._persist();
+  }
+
+  setTimeout(()=>{
+    const splash=document.getElementById('sdg-splash');
+    splash.style.opacity='0';
+    setTimeout(()=>{
+      splash.style.display='none';
+      if(isSharedSubmit){
+        document.getElementById('shared-screen').style.display='flex';
+      } else {
+        document.getElementById('auth-screen').style.display='flex';
+      }
+    },700);
+  },2800);
+}
+boot();
+
+/* ══════════════════════════════════════════
+   PHOTO HANDLING
+══════════════════════════════════════════ */
+function handleMainPhoto(input){
+  const file = input.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    mainPhotoData = e.target.result;
+    const area = document.getElementById('main-photo-area');
+    area.classList.add('has-photo');
+    area.innerHTML = `<img src="${mainPhotoData}" alt="Medicine photo" style="width:100%;max-height:220px;object-fit:contain;display:block;border-radius:var(--r)"><button class="photo-change-btn" onclick="event.stopPropagation();clearMainPhoto()">Change</button>`;
+    document.getElementById('ai-analyze-btn').disabled = false;
+    showToast('Photo added — click AI Analyse ✓');
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearMainPhoto(){
+  mainPhotoData='';
+  const area = document.getElementById('main-photo-area');
+  area.classList.remove('has-photo');
+  area.innerHTML=`<div class="photo-upload-icon">📸</div><div class="photo-upload-text">Click or tap to upload photo</div><div class="photo-upload-sub">JPG, PNG — helps verify medicine condition</div>`;
+  document.getElementById('ai-analyze-btn').disabled=true;
+  document.getElementById('ai-box').style.display='none';
+}
+
+function handleSharedPhoto(input){
+  const file = input.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    sharedPhotoData = e.target.result;
+    const area = document.getElementById('sh-photo-area');
+    area.classList.add('has-photo');
+    area.innerHTML = `<img src="${sharedPhotoData}" alt="" style="width:100%;max-height:180px;object-fit:contain;display:block;border-radius:var(--r)"><button class="photo-change-btn" onclick="event.stopPropagation();clearSharedPhoto()">Change</button>`;
+    showToast('Photo added ✓');
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearSharedPhoto(){
+  sharedPhotoData='';
+  const area = document.getElementById('sh-photo-area');
+  area.classList.remove('has-photo');
+  area.innerHTML=`<div class="photo-upload-icon">📸</div><div class="photo-upload-text">Tap to add photo</div><div class="photo-upload-sub">Helps verify the medicine</div>`;
+}
+
+/* ══════════════════════════════════════════
+   AI ANALYSIS
+══════════════════════════════════════════ */
+async function runAIAnalysis(){
+  if(!mainPhotoData){ showToast('Please upload a photo first'); return; }
+  
+  const box = document.getElementById('ai-box');
+  const loading = document.getElementById('ai-loading');
+  const result = document.getElementById('ai-result');
+  const btn = document.getElementById('ai-analyze-btn');
+  
+  box.style.display='block';
+  loading.style.display='flex';
+  result.style.display='none';
+  btn.disabled=true;
+  btn.textContent='🤖 Analysing...';
+  
+  const medName = document.getElementById('f-name').value.trim() || 'this medicine';
+  const category = document.getElementById('f-cat').value;
+  const expiry = document.getElementById('f-exp').value;
+  
+  // Build prompt
+  const prompt = `You are a pharmacy safety expert. Analyse this medicine photo for a community medicine sharing platform.
+
+Medicine name entered: "${medName}"
+Category: ${category}
+Expiry date entered: ${expiry || 'not specified'}
+
+Please analyse the photo and provide:
+1. A safety verdict: SAFE, CAUTION, or UNSAFE
+2. A brief explanation (2-3 sentences)
+3. Three specific bullet points about what you observe
+
+Respond ONLY with valid JSON (no markdown):
+{
+  "verdict": "SAFE" | "CAUTION" | "UNSAFE",
+  "summary": "...",
+  "points": [
+    {"text": "...", "color": "#3f7e44"},
+    {"text": "...", "color": "#9a7340"},
+    {"text": "...", "color": "#4a6278"}
+  ],
+  "icon": "✅" | "⚠️" | "❌"
+}`;
+
+  try{
+    // Convert image to base64 without data URL prefix
+    const base64 = mainPhotoData.split(',')[1];
+    const mimeType = mainPhotoData.split(';')[0].replace('data:','');
+    
+    const response = await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:1000,
+        messages:[{
+          role:'user',
+          content:[
+            {type:'image',source:{type:'base64',media_type:mimeType,data:base64}},
+            {type:'text',text:prompt}
+          ]
+        }]
+      })
+    });
+    
+    if(!response.ok){ throw new Error('API error: '+response.status); }
+    
+    const data = await response.json();
+    const text = data.content.map(c=>c.text||'').join('');
+    const clean = text.replace(/```json|```/g,'').trim();
+    
+    let parsed;
+    try{ parsed = JSON.parse(clean); }
+    catch(e){
+      // fallback if JSON parse fails
+      parsed = {
+        verdict:'CAUTION',
+        summary:'AI analysis completed. Please verify this medicine with a pharmacist before sharing.',
+        points:[
+          {text:'Photo received and processed successfully.',color:'#3f7e44'},
+          {text:'Manual verification recommended by a licensed pharmacist.',color:'#9a7340'},
+          {text:'Ensure packaging is sealed and expiry date is valid.',color:'#4a6278'}
+        ],
+        icon:'⚠️'
+      };
+    }
+    
+    const verdictClass = parsed.verdict==='SAFE'?'safe':parsed.verdict==='UNSAFE'?'unsafe':'caution';
+    const verdictLabel = parsed.verdict==='SAFE'?'Safe to Share':parsed.verdict==='UNSAFE'?'Do Not Share':'Share with Caution';
+    
+    result.innerHTML = `
+      <div class="ai-verdict ${verdictClass}">
+        <span class="ai-verdict-icon">${parsed.icon}</span>
+        <span>${verdictLabel}: ${parsed.verdict}</span>
+      </div>
+      <div class="ai-details">${parsed.summary}</div>
+      <ul class="ai-points">
+        ${parsed.points.map(p=>`<li class="ai-point"><div class="ai-point-dot" style="background:${p.color}"></div><span>${p.text}</span></li>`).join('')}
+      </ul>`;
+    
+    loading.style.display='none';
+    result.style.display='block';
+    btn.textContent='🤖 Re-Analyse';
+    btn.disabled=false;
+    showToast('AI analysis complete ✓');
+    
+  }catch(err){
+    console.error('AI analysis error:',err);
+    loading.style.display='none';
+    result.style.display='block';
+    result.innerHTML=`<div class="ai-verdict caution"><span class="ai-verdict-icon">⚠️</span><span>Analysis unavailable — verify manually</span></div><div class="ai-details">Could not connect to AI service. Please verify this medicine with a pharmacist before sharing.</div>`;
+    btn.textContent='🤖 Retry Analysis';
+    btn.disabled=false;
+  }
+}
+
+/* ══════════════════════════════════════════
+   RENDER
+══════════════════════════════════════════ */
+function renderTable(meds){
+  // Desktop table
+  const tb=document.getElementById('med-tbody');
+  if(!meds.length){
+    tb.innerHTML=`<tr class="empty-row"><td colspan="7">No medicines match your criteria</td></tr>`;
+  } else {
+    tb.innerHTML=meds.map(m=>`
+      <tr onclick="openMod(${m.id})">
+        <td><div class="med-name-cell">
+          <span class="med-nm">${m.name}${m.viaLink?' <span class="tag tag-shared" style="font-size:.58rem">via link</span>':''}</span>
+          <span class="med-cat" style="color:${m.getCategoryColor()}">${m.category}</span>
+        </div></td>
+        <td><span class="tag ${m.source==='pharmacy'?'tag-pharm':'tag-home'}">${m.source==='pharmacy'?'Pharmacy':'Home'}</span></td>
+        <td class="${m.priceType==='free'?'price-free':'price-paid'}">${m.getPriceLabel()}</td>
+        <td class="qty-cell">${m.qty}</td>
+        <td class="loc-cell">${m.location.label||'—'}${locSvc.userPos?`<span class="dist-pill">${locSvc.distanceTo(m.location.lat,m.location.lng)} km</span>`:''}</td>
+        <td><span class="tag">${m.expiry||'N/A'}</span></td>
+        <td><button class="action-btn" onclick="event.stopPropagation();openMod(${m.id})">View</button></td>
+      </tr>`).join('');
+  }
+  
+  // Mobile cards
+  const cards=document.getElementById('med-cards');
+  if(!meds.length){
+    cards.innerHTML=`<div style="text-align:center;padding:32px;color:var(--ink4);font-size:.85rem">No medicines match your criteria</div>`;
+  } else {
+    cards.innerHTML=meds.map(m=>`
+      <div class="med-card" onclick="openMod(${m.id})">
+        ${m.photo?`<img class="med-card-photo" src="${m.photo}" alt="${m.name}" loading="lazy">`:`<div class="med-card-photo-placeholder">💊</div>`}
+        <div class="med-card-body">
+          <div class="med-card-name">${m.name}</div>
+          <div style="font-size:.72rem;color:var(--ink4);margin-bottom:6px">${m.location.label||'—'}${locSvc.userPos?` · ${locSvc.distanceTo(m.location.lat,m.location.lng)} km`:''}</div>
+          <div class="med-card-row">
+            <div class="med-card-tags">
+              <span class="tag ${m.source==='pharmacy'?'tag-pharm':'tag-home'}">${m.source==='pharmacy'?'Pharmacy':'Home'}</span>
+              <span class="tag ${m.priceType==='free'?'tag-free':'tag-paid'}">${m.getPriceLabel()}</span>
+              ${m.viaLink?'<span class="tag tag-shared">via link</span>':''}
+            </div>
+            <span style="font-size:.7rem;color:var(--ink4)">Qty: ${m.qty}</span>
+          </div>
+        </div>
+      </div>`).join('');
+  }
+}
+
+function updateStats(){
+  const s=store.stats();
+  document.getElementById('sc-total').textContent=s.total;
+  document.getElementById('sc-free').textContent=s.free;
+  document.getElementById('sc-pharm').textContent=s.pharmacy;
+  document.getElementById('sc-home').textContent=s.home;
+  document.getElementById('ss-total').textContent=s.total;
+  document.getElementById('ss-free').textContent=s.free;
+  document.getElementById('ss-pharm').textContent=s.pharmacy;
+  document.getElementById('ss-home').textContent=s.home;
+  document.getElementById('sbb-all').textContent=s.total;
+  document.getElementById('sbb-free').textContent=s.free;
+  document.getElementById('sbb-paid').textContent=store.filterBy('paid').length;
+  document.getElementById('sbb-pharm').textContent=s.pharmacy;
+  document.getElementById('sbb-home').textContent=s.home;
+  const dbC=document.getElementById('pi-db-count');
+  if(dbC) dbC.textContent=s.total;
+}
+
+function filterTab(t,btn){ activeFilter=t; document.querySelectorAll('.ftab').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); applyFilter(); }
+function sideFilter(t,btn){ activeFilter=t; document.querySelectorAll('.sb-item').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); goPage('home'); setNav(document.getElementById('tn-home')); applyFilter(); }
+function filterCat(c){ renderTable(store.filterByCategory(c)); goPage('home'); setNav(document.getElementById('tn-home')); }
+function filterMeds(){ const q=document.getElementById('search-inp').value.trim(); renderTable(q?store.search(q):store.filterBy(activeFilter)); }
+function applyFilter(){ renderTable(store.filterBy(activeFilter)); }
+
+/* ══ MODAL ══ */
+function openMod(id){
+  const m=store.getById(id); if(!m)return;
+  activeMedId=id;
+  document.getElementById('mod-title').textContent=m.name;
+  document.getElementById('mod-name').textContent=m.name;
+  document.getElementById('mod-owner').textContent=m.ownerName;
+  document.getElementById('mod-phone').textContent=m.phone;
+  document.getElementById('mod-notes').textContent=m.notes||'No additional notes.';
+  const photoEl = document.getElementById('mod-photo');
+  if(m.photo){ photoEl.src=m.photo; photoEl.style.display='block'; }
+  else{ photoEl.style.display='none'; }
+  document.getElementById('mod-pills').innerHTML=`
+    <span class="tag" style="background:${m.getCategoryColor()}22;color:${m.getCategoryColor()}">${m.category}</span>
+    <span class="tag ${m.priceType==='free'?'tag-free':'tag-paid'}">${m.getPriceLabel()}</span>
+    <span class="tag ${m.source==='pharmacy'?'tag-pharm':'tag-home'}">${m.source==='pharmacy'?'Pharmacy':'Home'}</span>
+    ${m.viaLink?'<span class="tag tag-shared">Submitted via link</span>':''}`;
+  document.getElementById('mod-grid').innerHTML=`
+    <div class="mig-item"><div class="mig-lbl">Quantity</div><div class="mig-val">${m.qty} units</div></div>
+    <div class="mig-item"><div class="mig-lbl">Expiry</div><div class="mig-val">${m.expiry||'N/A'}</div></div>
+    <div class="mig-item"><div class="mig-lbl">Location</div><div class="mig-val">${m.location.label||'—'}</div></div>
+    <div class="mig-item"><div class="mig-lbl">Distance</div><div class="mig-val">${locSvc.userPos?locSvc.distanceTo(m.location.lat,m.location.lng)+' km':'Enable location'}</div></div>`;
+  document.getElementById('modal-bg').classList.add('open');
+}
+function closeMod(e){ if(!e||e.target===document.getElementById('modal-bg')) document.getElementById('modal-bg').classList.remove('open'); }
+function openAcceptFromModal(){ const m=store.getById(activeMedId); if(!m)return; closeMod(); openAccept(m); }
+
+/* ══ ACCEPTANCE ══ */
+function openAccept(m){
+  acceptChecks=[false,false,false];
+  [0,1,2].forEach(i=>{ const row=document.querySelectorAll('.accept-check-row')[i]; const box=document.getElementById('chk-'+i); if(row)row.classList.remove('checked'); if(box)box.textContent=''; });
+  document.getElementById('ac-phone').value='';
+  document.getElementById('btn-accept-confirm').classList.remove('ready');
+  document.getElementById('btn-accept-confirm').disabled=true;
+  document.getElementById('accept-view-terms').style.display='block';
+  document.getElementById('accept-view-success').style.display='none';
+  document.getElementById('ac-drug-name').textContent=m.name;
+  document.getElementById('ac-drug-sub').textContent=m.category+' · '+m.getPriceLabel()+' · from '+m.ownerName;
+  document.getElementById('accept-bg').classList.add('open');
+}
+function toggleCheck(row,idx){ acceptChecks[idx]=!acceptChecks[idx]; row.classList.toggle('checked',acceptChecks[idx]); document.getElementById('chk-'+idx).textContent=acceptChecks[idx]?'✓':''; checkAcceptReady(); }
+function checkAcceptReady(){ const allOk=acceptChecks.every(Boolean); const ph=document.getElementById('ac-phone').value.trim().length>6; const btn=document.getElementById('btn-accept-confirm'); btn.disabled=!(allOk&&ph); btn.classList.toggle('ready',allOk&&ph); }
+function confirmAccept(){
+  const m=store.getById(activeMedId); if(!m)return;
+  const ph=document.getElementById('ac-phone').value.trim();
+  if(!acceptChecks.every(Boolean)||!ph)return;
+  if(authSvc.currentUser){authSvc.currentUser.received++;updateProfileUI();}
+  document.getElementById('accept-view-terms').style.display='none';
+  const s=document.getElementById('accept-view-success');
+  s.style.display='flex';
+  document.getElementById('ac-success-msg').textContent=`Your request for "${m.name}" has been sent to ${m.ownerName} (${m.phone}). They'll contact you at ${ph}.`;
+  setTimeout(()=>closeAccept(),4000);
+}
+function closeAccept(){ document.getElementById('accept-bg').classList.remove('open'); }
+document.addEventListener('click',e=>{ if(e.target===document.getElementById('accept-bg'))closeAccept(); });
+
+/* ══ ADD MEDICINE ══ */
+function selSrc(v){ selSrcVal=v; document.getElementById('src-home').classList.toggle('sel',v==='home'); document.getElementById('src-pharm').classList.toggle('sel',v==='pharmacy'); }
+function selPrice(v){ selPriceVal=v; document.getElementById('pr-free').classList.toggle('sel',v==='free'); document.getElementById('pr-paid').classList.toggle('sel',v==='paid'); document.getElementById('price-fld').style.display=v==='paid'?'block':'none'; }
+
+async function addMed(){
+  const name=document.getElementById('f-name').value.trim();
+  const qty=parseInt(document.getElementById('f-qty').value)||0;
+  const phone=document.getElementById('f-phone').value.trim();
+  if(!name){showToast('Please enter the medicine name');return;}
+  if(!qty){showToast('Please enter the quantity');return;}
+  if(!phone){showToast('Please enter a contact number');return;}
+  const cat=document.getElementById('f-cat').value;
+  const exp=document.getElementById('f-exp').value;
+  const notes=document.getElementById('f-notes').value.trim();
+  const price=parseFloat(document.getElementById('f-price').value)||0;
+  const loc=locSvc.userPos?{lat:locSvc.userPos.lat,lng:locSvc.userPos.lng,label:'My Location'}:{lat:30.07,lng:31.28,label:'Cairo'};
+  const u=authSvc.currentUser;
+  // Compress photo if large
+  let photo = mainPhotoData;
+  if(photo && photo.length > 200000) photo = await compressImage(photo, 0.5);
+  store.add(new Medicine(Date.now(),name,cat,qty,exp,selSrcVal,selPriceVal,price,phone,notes,u?.id||'guest',u?.name||'Anonymous',loc,false,photo));
+  if(u){u.donated++;updateProfileUI();}
+  ['f-name','f-qty','f-exp','f-phone','f-notes','f-price'].forEach(id=>{try{document.getElementById(id).value='';}catch(e){}});
+  clearMainPhoto();
+  document.getElementById('ai-box').style.display='none';
+  updateStats(); applyFilter();
+  showToast('Listing published to shared database ✓');
+  goPage('home'); setNav(document.getElementById('tn-home'));
+}
+
+function compressImage(dataUrl, quality){
+  return new Promise(resolve=>{
+    const img=new Image();
+    img.onload=()=>{
+      const canvas=document.createElement('canvas');
+      const maxW=600; const ratio=Math.min(maxW/img.width,1);
+      canvas.width=img.width*ratio; canvas.height=img.height*ratio;
+      canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+      resolve(canvas.toDataURL('image/jpeg',quality));
+    };
+    img.src=dataUrl;
+  });
+}
+
+/* ══ SHARED SUBMIT ══ */
+const SHARE_URL=window.location.href.split('?')[0]+'?submit=1';
+function copyShareLink(){ navigator.clipboard.writeText(SHARE_URL).then(()=>showToast('Shared link copied — anyone with this can add listings 🔗')).catch(()=>{ window.open(SHARE_URL,'_blank'); showToast('Opened shared submission page'); }); }
+function shSelPrice(v){ shPriceVal=v; document.getElementById('sh-free').classList.toggle('sel',v==='free'); document.getElementById('sh-paid').classList.toggle('sel',v==='paid'); document.getElementById('sh-price-fld').style.display=v==='paid'?'block':'none'; }
+
+async function submitShared(){
+  const name=document.getElementById('sh-mname').value.trim();
+  const donor=document.getElementById('sh-name').value.trim();
+  const phone=document.getElementById('sh-phone').value.trim();
+  const qty=parseInt(document.getElementById('sh-qty').value)||0;
+  if(!name||!donor||!phone||!qty){showToast('Please fill all required fields');return;}
+  const cat=document.getElementById('sh-cat').value;
+  const exp=document.getElementById('sh-exp').value;
+  const notes=document.getElementById('sh-notes').value.trim();
+  const price=parseFloat(document.getElementById('sh-price').value)||0;
+  let photo = sharedPhotoData;
+  if(photo && photo.length > 200000) photo = await compressImage(photo,0.5);
+  const loc=locSvc.userPos?{lat:locSvc.userPos.lat,lng:locSvc.userPos.lng,label:'Shared User Location'}:{lat:30.07,lng:31.28,label:'Cairo (via link)'};
+  store.add(new Medicine(Date.now(),name,cat,qty,exp,'home',shPriceVal,price,phone,notes,'shared',donor,loc,true,photo));
+  showToast('Thank you! Your listing has been saved to the database ✓');
+  setTimeout(()=>{ document.getElementById('shared-screen').style.display='none'; document.getElementById('auth-screen').style.display='flex'; },2000);
+}
+
+/* ══ NAV ══ */
+function goPage(name){
+  document.querySelectorAll('.pg').forEach(p=>p.classList.remove('active'));
+  document.getElementById('pg-'+name).classList.add('active');
+  if(name==='map'){
+    if(locSvc.userPos){ initMap(locSvc.userPos.lat,locSvc.userPos.lng); }
+    else{ requestLocation(); }
+    setTimeout(()=>{ if(leafletMap)leafletMap.invalidateSize(); },150);
+  }
+}
+function setNav(btn){ document.querySelectorAll('.tnav').forEach(t=>t.classList.remove('active')); if(btn)btn.classList.add('active'); }
+function setMobNav(btn){ document.querySelectorAll('.mob-nav-btn').forEach(b=>b.classList.remove('active')); if(btn)btn.classList.add('active'); }
+
+/* ══ AUTH ══ */
+function switchAuth(mode){
+  document.querySelectorAll('.atab').forEach((t,i)=>t.classList.toggle('active',(mode==='login'&&i===0)||(mode==='register'&&i===1)));
+  document.getElementById('login-form').style.display=mode==='login'?'block':'none';
+  document.getElementById('register-form').style.display=mode==='register'?'block':'none';
+}
+function emailLogin(){
+  const e=document.getElementById('auth-email').value.trim(),p=document.getElementById('auth-pass').value.trim();
+  if(!e||!p){showToast('Please fill in all fields');return;}
+  launchApp(authSvc.login(e.split('@')[0],e,'','Email'));
+}
+function register(){
+  const n=document.getElementById('reg-name').value.trim(),e=document.getElementById('reg-email').value.trim(),ph=document.getElementById('reg-phone').value.trim(),p=document.getElementById('reg-pass').value.trim();
+  if(!n||!e||!ph||!p){showToast('Please complete all fields');return;}
+  launchApp(authSvc.login(n,e,ph,'Email'));
+}
+function launchApp(u){
+  document.getElementById('auth-screen').style.display='none';
+  document.getElementById('app').classList.add('show');
+  updateProfileUI(); updateStats(); applyFilter();
+  if(navigator.geolocation){ locSvc.requestLocation(pos=>{ if(pos){applyFilter();} }); }
+}
+function updateProfileUI(){
+  const u=authSvc.currentUser; if(!u)return;
+  const init=u.getInitial();
+  const setAv=(id)=>{ const el=document.getElementById(id); if(!el)return; if(u.avatar){el.innerHTML=`<img src="${u.avatar}" alt="${init}" onerror="this.parentElement.textContent='${init}'">`;}else{el.textContent=init;} };
+  setAv('tb-av'); setAv('ph-av');
+  document.getElementById('tb-uname').textContent=u.name.split(' ')[0];
+  document.getElementById('ph-name').textContent=u.name;
+  document.getElementById('ph-email').textContent=u.email;
+  document.getElementById('ph-method').textContent=u.loginMethod;
+  document.getElementById('pi-phone').textContent=u.phone||'Not provided';
+  document.getElementById('pi-method').textContent=u.loginMethod;
+  document.getElementById('ps-don').textContent=u.donated;
+  document.getElementById('ps-rec').textContent=u.received;
+  document.getElementById('ps-sav').textContent=u.moneySaved;
+  document.getElementById('pi-listed').textContent=u.donated;
+}
+function logout(){ authSvc.logout(); document.getElementById('app').classList.remove('show'); document.getElementById('auth-screen').style.display='flex'; }
+
+/* ══ GOOGLE / FACEBOOK (demo fallback — replace client IDs for production) ══ */
+function triggerGoogleSignIn(){
+  showToast('Google login — set Client ID for production (demo mode)');
+  launchApp(authSvc.login('Google User','user@gmail.com','','Google',''));
+  showToast('Signed in as Google User ✓');
+}
+function triggerFacebookSignIn(){
+  showToast('Facebook login — set App ID for production (demo mode)');
+  launchApp(authSvc.login('Facebook User','user@facebook.com','','Facebook',''));
+  showToast('Signed in as Facebook User ✓');
+}
+
+/* ══ MAP ══ */
+function initMap(lat,lng){
+  const container=document.getElementById('leaflet-map');
+  if(leafletMap){ leafletMap.setView([lat,lng],13); }
+  else{
+    leafletMap=L.map('leaflet-map').setView([lat,lng],13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',maxZoom:18}).addTo(leafletMap);
+  }
+  if(locSvc._leafletMarkers){ locSvc._leafletMarkers.forEach(m=>m.remove()); }
+  locSvc._leafletMarkers=[];
+  const youIcon=L.divIcon({html:`<div style="width:16px;height:16px;border-radius:50%;background:#e05c5c;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.3)"></div>`,className:'',iconSize:[16,16],iconAnchor:[8,8]});
+  locSvc._leafletMarkers.push(L.marker([lat,lng],{icon:youIcon}).addTo(leafletMap).bindPopup('<b>You are here</b>'));
+  store.getAll().forEach(m=>{
+    if(!m.location.lat)return;
+    const color=m.source==='pharmacy'?'#1a3a5c':'#9a7340';
+    const icon=L.divIcon({html:`<div style="width:13px;height:13px;border-radius:50%;background:${color};border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.25)"></div>`,className:'',iconSize:[13,13],iconAnchor:[6,6]});
+    const mk=L.marker([m.location.lat,m.location.lng],{icon}).addTo(leafletMap).bindPopup(`<b>${m.name}</b><br>${m.getPriceLabel()} · ${m.location.label}<br><small>${locSvc.distanceTo(m.location.lat,m.location.lng)} km away</small>`);
+    locSvc._leafletMarkers.push(mk);
+  });
+  const tb=document.getElementById('nearby-tbody');
+  tb.innerHTML=store.getAll().filter(m=>m.location.lat).sort((a,b)=>parseFloat(locSvc.distanceTo(a.location.lat,a.location.lng))-parseFloat(locSvc.distanceTo(b.location.lat,b.location.lng))).slice(0,6).map(m=>`<tr onclick="openMod(${m.id})" style="cursor:pointer"><td><div class="med-name-cell"><span class="med-nm">${m.name}</span><span class="med-cat">${m.location.label}</span></div></td><td><span class="tag ${m.source==='pharmacy'?'tag-pharm':'tag-home'}">${m.source==='pharmacy'?'Pharmacy':'Home'}</span></td><td class="${m.priceType==='free'?'price-free':'price-paid'}">${m.getPriceLabel()}</td><td><span class="dist-pill">${locSvc.distanceTo(m.location.lat,m.location.lng)} km</span></td><td><button class="action-btn" onclick="event.stopPropagation();openMod(${m.id})">View</button></td></tr>`).join('');
+}
+
+function requestLocation(){
+  showToast('Detecting your location...');
+  locSvc.requestLocation((pos,err)=>{
+    if(err){showToast('Could not detect: '+err);return;}
+    showToast('Location found ✓');
+    initMap(pos.lat,pos.lng);
+    applyFilter();
+  });
+}
+
+/* ══ TOAST ══ */
+function showToast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),3200); }
+
+/* ══ LOCATION on load ══ */
+window.addEventListener('load',()=>{
+  if(navigator.geolocation){
+    navigator.geolocation.getCurrentPosition(p=>{
+      locSvc.userPos={lat:p.coords.latitude,lng:p.coords.longitude};
+      initMap(p.coords.latitude,p.coords.longitude);
+      applyFilter();
+    },()=>{});
+  }
+  // Set share URL display
+  const urlEl=document.getElementById('ap-share-url');
+  if(urlEl){ const u=SHARE_URL; urlEl.textContent=u.length>48?u.slice(0,48)+'…':u; }
+});
+</script>
+</body>
+</html>
